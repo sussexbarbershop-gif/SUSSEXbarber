@@ -113,14 +113,20 @@ async function main() {
       const value=async key=>(await pool.query('SELECT value FROM settings WHERE key=$1',[key])).rows[0]?.value;
       await pool.query('DELETE FROM settings WHERE key=$1',[opening.KEY]);
       await pool.query("UPDATE settings SET value='no' WHERE key='booking_open'");
-      await opening.apply(sql,'2026-10-31T22:59:59.999Z');
+      // Production already consumed November. Postponing must schedule a fresh
+      // December opening, without reopening now or rewriting the old marker.
+      await pool.query("INSERT INTO settings(key,value) VALUES ('booking_launch_2026_11_01','completed') ON CONFLICT(key) DO UPDATE SET value='completed'");
+      await opening.apply(sql,'2026-11-11T00:00:00Z');
+      assert.equal(await value(opening.KEY),'pending');assert.equal(await value('booking_open'),'no');
+      assert.equal(await value('booking_launch_2026_11_01'),'completed');
+      await opening.apply(sql,'2026-11-30T22:59:59.999Z');
       assert.equal(await value(opening.KEY),'pending');assert.equal(await value('booking_open'),'no');
       // Force the switch write to fail: its marker must roll back with it.
       await pool.query("ALTER TABLE settings ADD CONSTRAINT launch_test_refuse_open CHECK (key <> 'booking_open' OR value <> 'yes')");
-      await assert.rejects(opening.apply(sql,'2026-10-31T23:00:00.000Z'),{code:'23514'});
+      await assert.rejects(opening.apply(sql,'2026-11-30T23:00:00.000Z'),{code:'23514'});
       assert.equal(await value(opening.KEY),'pending');assert.equal(await value('booking_open'),'no');
       await pool.query('ALTER TABLE settings DROP CONSTRAINT launch_test_refuse_open');
-      const replies=await Promise.all(Array.from({length:8},()=>opening.apply(sql,'2026-10-31T23:00:00.000Z')));
+      const replies=await Promise.all(Array.from({length:8},()=>opening.apply(sql,'2026-11-30T23:00:00.000Z')));
       assert.equal(replies.filter(rows=>rows.length).length,1);
       assert.equal(await value(opening.KEY),'completed');assert.equal(await value('booking_open'),'yes');
       assert.equal((await request('POST',{action:'saveCMS',password:process.env.ADMIN_PASSWORD,pin:process.env.REPORTS_PIN,
@@ -130,7 +136,7 @@ async function main() {
       assert.equal(await value(opening.KEY),'completed');assert.equal(await value('booking_open'),'no');
       // If the first ever request is after launch, it still opens exactly once.
       await pool.query('DELETE FROM settings WHERE key=$1',[opening.KEY]);
-      await opening.apply(sql,'2026-11-02T00:00:00Z');
+      await opening.apply(sql,'2026-12-02T00:00:00Z');
       assert.equal(await value(opening.KEY),'completed');assert.equal(await value('booking_open'),'yes');
       assert.deepEqual((await pool.query('SELECT row_to_json(b) AS row FROM bookings b ORDER BY id')).rows,before);
     });

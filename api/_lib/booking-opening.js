@@ -1,9 +1,11 @@
 // One launch, not a recurring date rule: after completion a manual closure must
 // stay closed. The protected marker and switch change in ONE SQL statement,
 // including when several cold functions reach midnight together.
-const KEY = 'booking_launch_2026_11_01';
-const AT = '2026-11-01 00:00:00 Europe/Amsterdam';
-const OPENS_AT = '2026-10-31T23:00:00.000Z';
+// November already completed in production. A new marker schedules December
+// without resetting that history or changing the owner's current switch.
+const KEY = 'booking_launch_2026_12_01';
+const AT = '2026-12-01 00:00:00 Europe/Amsterdam';
+const OPENS_AT = '2026-11-30T23:00:00.000Z';
 
 async function apply(sql, at = null) {
   // Only local tests supply a clock. Production uses the database clock;

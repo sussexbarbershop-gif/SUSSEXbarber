@@ -7,19 +7,22 @@ A customer picks a barber, a service, a date and a time, and leaves a name and
 a phone number. The shop sees it immediately, gets an email, and works the
 diary from a panel at `/admin`. There are no accounts and no passwords for
 customers. Phone numbers identify bookings but do not authorize access to them.
-The closed-booking notice uses the bold 1 November 2026 announcement as its
+The closed-booking notice uses the bold 1 December 2026 announcement as its
 single heading in English and Dutch, replacing the vague opens-soon heading.
 It retains the site's Playfair Display heading font at 24–28px, rather than
 the smaller sans-serif style originally used for the added date line.
-Online booking opens once at 00:00 Europe/Amsterdam on 1 November 2026
-(31 October 23:00 UTC). The first configuration/booking request at or after
-that boundary atomically marks `booking_launch_2026_11_01` completed and sets
+Online booking opens once at 00:00 Europe/Amsterdam on 1 December 2026
+(30 November 23:00 UTC). The first configuration/booking request at or after
+that boundary atomically marks `booking_launch_2026_12_01` completed and sets
 `booking_open=yes`. The protected settings marker survives cold starts and
 CMS pruning/echoes; a later manual closure stays closed. The existing switch
 still permits opening early. An already-open page asks the server at launch
 and retries temporary failures; the visitor's clock never authorizes booking.
 Text saves omit an unchanged booking switch, so an old panel tab cannot
 silently undo the launch just by saving unrelated text.
+The owner postponed the launch from November to December. The completed
+November marker stays protected and inactive; December uses its own marker,
+preserving the current switch and every existing appointment until launch.
 
 This repository is public. Nothing secret is in it and nothing secret may go
 into it — the database URL, the panel password, the owner's PIN and the API
