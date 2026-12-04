@@ -60,6 +60,10 @@ concurrency:
   group: reminder
   cancel-in-progress: false
 
+# It reads nothing from the repository and writes nothing to it; its one secret
+# is CRON_SECRET. The job's GitHub token is given no permissions at all.
+permissions: {}
+
 jobs:
   nudge:
     runs-on: ubuntu-latest

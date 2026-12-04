@@ -1,5 +1,6 @@
 /**
- * How often one address may use the endpoints that need no password.
+ * How often one address may use the endpoints that need no password — and, at
+ * the foot of this file, how many wrong passwords and PINs it may try.
  *
  * The diary is the thing worth protecting, and the way to damage it is not to
  * break in — it is to book it. `MOST_PER_CUSTOMER` caps what one phone number
@@ -53,7 +54,14 @@ const RULES = {
   // Reading what a cancel link points at. The page asks once when it opens, so
   // a customer needs one; a token being brute-forced needs millions.
   lookupCancel:  { perHour: 30, perDay: 100 },
-  cancelByLink:  { perHour: 10, perDay: 30 }
+  cancelByLink:  { perHour: 10, perDay: 30 },
+  // Wrong owner PINs, from someone who already holds the panel password —
+  // every barber does. A PIN is four to six digits, so the per-address limit
+  // alone still lets a spread-out guesser through; `allPerDay` caps wrong PINs
+  // from every address together. Reaching it locks the PIN pages for the rest
+  // of the day, which only happens under an actual attack, and an unlock pass
+  // already issued keeps working.
+  ownerPin:      { perHour: 10, perDay: 30, allPerDay: 100 }
 };
 
 /**
@@ -132,6 +140,75 @@ async function forget(req, action) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Wrong secrets on every panel action, not only on the sign-in form
+// ---------------------------------------------------------------------------
+//
+// The bug this fixes: only `adminLogin` was counted. Every other action that
+// takes the panel password (allBookings, runReminders, addBookingByShop, the
+// owner's pages) checked it and, when wrong, waited out throttleFailedLogin()
+// — a per-process delay that parallel requests do not queue behind. So a
+// script could guess the password through `allBookings` at whatever rate it
+// could open connections, and anyone with the password could guess the owner's
+// four-digit PIN the same way. Now every wrong password lands in the same
+// `adminLogin` buckets as the sign-in form, and wrong PINs in `ownerPin`.
+//
+// Failures only: a correct secret is never counted, so a busy panel is never
+// slowed. But once an address is over the limit, even a correct guess from it
+// is refused until the window passes — otherwise the limit would only hide
+// which wrong guesses were wrong, and the right one would still get in.
+
+/** The windows `bump()` writes, read without adding to them. */
+async function hitsNow(sql, action, who) {
+  const rows = await withNewSchema(() => sql`
+    SELECT bucket, hits FROM rate_limit
+     WHERE (bucket = ${`${action}:h:${who}`}
+            AND window_at = to_timestamp(floor(extract(epoch from now()) / 3600) * 3600))
+        OR (bucket = ${`${action}:d:${who}`}
+            AND window_at = to_timestamp(floor(extract(epoch from now()) / 86400) * 86400))`);
+  const hits = suffix => Number((rows.find(r => r.bucket === `${action}:${suffix}:${who}`) || {}).hits || 0);
+  return { hour: hits('h'), day: hits('d') };
+}
+
+/**
+ * True when this address has already used up its wrong guesses for `action`.
+ * Fails open, like tooMany(): a counter that cannot be read must not lock the
+ * shop out of its own panel.
+ */
+async function isBlocked(req, action) {
+  const rule = RULES[action];
+  if (!rule) return false;
+  try {
+    const sql = db();
+    const mine = await hitsNow(sql, action, callerKey(req));
+    if (mine.hour >= rule.perHour || mine.day >= rule.perDay) return true;
+    if (rule.allPerDay) {
+      const all = await hitsNow(sql, action, 'all');
+      if (all.day >= rule.allPerDay) return true;
+    }
+    return false;
+  } catch (err) {
+    console.error('[limit] could not read', action, 'failures, allowing through:', err.message);
+    return false;
+  }
+}
+
+/** Count one wrong secret against this address (and against everybody). */
+async function recordFailure(req, action) {
+  const rule = RULES[action];
+  if (!rule) return;
+  try {
+    const sql = db();
+    const who = callerKey(req);
+    const bumps = [bump(sql, `${action}:h:${who}`, 3600), bump(sql, `${action}:d:${who}`, 86400)];
+    if (rule.allPerDay) bumps.push(bump(sql, `${action}:d:all`, 86400));
+    await Promise.all(bumps);
+    console.warn(`[limit] wrong ${action === 'ownerPin' ? 'PIN' : 'password'} from ${who}`);
+  } catch (err) {
+    console.error('[limit] could not count a wrong', action, err.message);
+  }
+}
+
 /**
  * Throw away windows that have passed.
  *
@@ -163,4 +240,5 @@ async function allowBookingEmail(email) {
   }
 }
 
-module.exports = { tooMany, forget, sweepOldCounters, callerKey, RULES, allowBookingEmail };
+module.exports = { tooMany, forget, sweepOldCounters, callerKey, RULES, allowBookingEmail,
+                   isBlocked, recordFailure };

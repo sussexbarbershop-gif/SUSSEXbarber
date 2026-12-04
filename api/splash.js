@@ -115,6 +115,14 @@ function plain(w, h) {
  * same charcoal — so this composites without a seam and without needing to
  * know anything about what is in the picture.
  */
+/** An https address in Vercel Blob storage, which is where uploadAppIcon writes. */
+function isOwnUpload(url) {
+  try {
+    const at = new URL(url);
+    return at.protocol === 'https:' && /\.public\.blob\.vercel-storage\.com$/.test(at.hostname);
+  } catch (err) { return false; }
+}
+
 async function drawSplash(w, h) {
   // Required here rather than at the top so this file can be loaded — and its
   // screen list read — without a database driver present.
@@ -122,6 +130,10 @@ async function drawSplash(w, h) {
   const config = await readConfig();
   const url = (config.settings || {}).icon_512 || (config.settings || {}).icon_apple;
   if (!url) return plain(w, h);
+  // The server fetches this address itself, so it must only ever be one of
+  // the shop's own uploads. Any other URL — an internal address, a metadata
+  // endpoint — would have this public route fetching it on request.
+  if (!isOwnUpload(url)) throw new Error('icon is not an uploaded file');
 
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`icon fetch: ${answer.status}`);
@@ -142,3 +154,4 @@ module.exports.SCREENS = SCREENS;
 module.exports.MARK_WIDTH = MARK_WIDTH;
 module.exports.mediaFor = mediaFor;
 module.exports.linkFor = linkFor;
+module.exports.isOwnUpload = isOwnUpload;

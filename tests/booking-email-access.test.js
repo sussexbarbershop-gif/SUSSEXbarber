@@ -29,7 +29,7 @@ const sql=async(strings,...values)=>{
   return [];
 };
 stub('../api/_lib/db',{db:()=>sql,withNewSchema:fn=>fn(),readConfig:async()=>({settings:{}}),getCancelKey:async()=>KEY});
-stub('../api/_lib/limits',{tooMany:async()=>'',forget:async()=>{},allowBookingEmail:async()=>allowed});
+stub('../api/_lib/limits',{tooMany:async()=>'',forget:async()=>{},allowBookingEmail:async()=>allowed,isBlocked:async()=>false,recordFailure:async()=>{}});
 global.fetch=async(url,opts)=>{sent.push(JSON.parse(opts.body));return {ok:providerOK,status:providerOK?201:503,text:async()=>''};};
 const api=require('../api/index');
 const auth=require('../api/_lib/auth');
@@ -52,6 +52,17 @@ async function main(){
   for(const value of ['','123','not a phone','+000123456789','0612345678 ext 9'])assert.equal(phones.canonical(value),'');
   assert.notEqual(phones.canonical('+31612345678'),phones.canonical('+447612345678'));
   assert.equal(phones.legacyVariants('+447612345678').includes('0612345678'),false);
+
+  // The same words for a match and a miss were not enough: a match waited for
+  // the mail provider and answered later, which told a stranger the number had
+  // an appointment. Every answer is held to a floor; the real one is 2 s.
+  api.setLookupMinimumMs(120);
+  for (const identifier of ['12', 'absent@example.com']) {
+    const began = Date.now();
+    await post({action:'myBookings',sendEmail:true,identifier});
+    assert.ok(Date.now() - began >= 110, `a quick miss (${identifier}) still waits for the floor`);
+  }
+  api.setLookupMinimumMs(0);
 
   assert.equal((await post({action:'myBookings',phone:'0612345678'})).code,409);
   assert.equal(sent.length,0,'old automatic lookups never send email');

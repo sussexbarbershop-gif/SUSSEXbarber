@@ -31,7 +31,7 @@ const { isAuthorized, isPinCorrect, isOwner, reportsPinIsSet, issueUnlockPass,
         UNLOCK_MINUTES, throttleFailedLogin, resetFailedLogins,
         cancelToken, bookingFromCancelToken } = require('./_lib/auth');
 const { readReports } = require('./_lib/reports');
-const { tooMany, forget, allowBookingEmail } = require('./_lib/limits');
+const { tooMany, forget, allowBookingEmail, isBlocked, recordFailure } = require('./_lib/limits');
 const { sendBookingNotice, sendCustomerConfirmation, sendCancellationNotice,
         sendCustomerCancellation, sendCustomerBookings, isEmail } = require('./_lib/mail');
 
@@ -124,6 +124,63 @@ const phoneKey = v => {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** How long every "my bookings" answer takes at least. See myBookings below. */
+let lookupMinimumMs = 2000;
+
+/**
+ * A calendar date that exists. The pattern alone let 2026-02-31 through to
+ * `::date`, where PostgreSQL threw and the visitor got "Something went wrong
+ * on our side" instead of being told the date was not valid.
+ */
+const isRealDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+
+/**
+ * The owner's pages: the takings, the prices, the hours, the staff, the
+ * booking editor. The panel password and the PIN (or a pass it bought).
+ */
+const OWNER_ACTIONS = ['reports', 'unlock', 'saveSpecialHours', 'saveCMS',
+                       'uploadImage', 'uploadAppIcon',
+                       'getBookingForEdit', 'editBookingSlots', 'updateBooking'];
+
+/**
+ * Every action that takes the panel password, in one list, so that a new one
+ * cannot be added without its wrong guesses being counted. See isBlocked() in
+ * limits.js for the bug this closed.
+ */
+const PANEL_ACTIONS = ['allBookings', 'runReminders', 'addBookingByShop', 'panelConfig']
+  .concat(OWNER_ACTIONS);
+
+/**
+ * The shop's configuration, as an answer. `withPrivate` is for the signed-in
+ * panel only: the public copy leaves out the reason typed against a barber's
+ * time off, because "sick" or "hospital" next to a named member of staff is
+ * personal data the website itself never shows, and getConfig is public.
+ */
+async function configAnswer(withPrivate) {
+  const config = await readConfig();
+  if (!withPrivate) {
+    config.timeOff = (config.timeOff || []).map(({ note, ...rest }) => rest);
+  }
+  config.status = 'success';
+  config.backendVersion = BACKEND_VERSION;
+  // Which deploy this is. BACKEND_VERSION is bumped by hand and answers a
+  // different question — "has the protocol changed" — so it stays at
+  // 12-neon across a hundred fixes and cannot be used for this.
+  //
+  // Vercel sets the commit it built from on every deployment. A page that
+  // has been open since before a deploy sees this change and knows its own
+  // copy is stale, which is the only way it can know: the HTML is static, so
+  // it cannot carry a version of its own without a build step.
+  config.release = RELEASE;
+  // The shop's date, so nothing downstream has to work it out from a device
+  // clock. The panel was calling half past midnight in Amsterdam "yesterday",
+  // which put the Today filter on the wrong day and marked tomorrow's
+  // appointments as past.
+  config.today = shopNow().date;
+  return config;
+}
 
 /**
  * Did this request come from one of our own pages?
@@ -266,6 +323,9 @@ module.exports.refuseBooking = (config, payload, byShop) =>
 module.exports.addBooking = (payload, res, byShop) => addBooking(payload, res, byShop);
 module.exports.shopNow = shopNow;
 module.exports.isOwnOrigin = isOwnOrigin;
+// The tests shorten the booking-lookup floor so a suite of lookups does not
+// sit for two seconds each; Vercel never calls this.
+module.exports.setLookupMinimumMs = ms => { lookupMinimumMs = ms; };
 
 // ---- GET ------------------------------------------------------------------
 
@@ -281,31 +341,14 @@ async function handleGet(req, res) {
   const action = trimmed(q.action);
 
   if (action === 'getConfig' || action === 'getSettings') {
-    const config = await readConfig();
-    config.status = 'success';
-    config.backendVersion = BACKEND_VERSION;
-    // Which deploy this is. BACKEND_VERSION is bumped by hand and answers a
-    // different question — "has the protocol changed" — so it stays at
-    // 12-neon across a hundred fixes and cannot be used for this.
-    //
-    // Vercel sets the commit it built from on every deployment. A page that
-    // has been open since before a deploy sees this change and knows its own
-    // copy is stale, which is the only way it can know: the HTML is static, so
-    // it cannot carry a version of its own without a build step.
-    config.release = RELEASE;
-    // The shop's date, so nothing downstream has to work it out from a device
-    // clock. The panel was calling half past midnight in Amsterdam "yesterday",
-    // which put the Today filter on the wrong day and marked tomorrow's
-    // appointments as past.
-    config.today = shopNow().date;
-    return json(res, config);
+    return json(res, await configAnswer(false));
   }
 
   // Availability for one date: the slots that are NOT bookable, which is what
   // the browser greys out.
   const dateParam = trimmed(q.date);
   if (dateParam) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return json(res, []);
+    if (!isRealDate(dateParam)) return json(res, []);
     const wanted = trimmed(q.barber);
     const sql = db();
     const [config, rows] = await Promise.all([
@@ -437,6 +480,24 @@ async function handlePost(req, res) {
   const enough = action === 'cancelBooking' && isAuthorized(payload) ? '' : await tooMany(req, action);
   if (enough) return json(res, { status: 'error', message: enough }, 429);
 
+  // The panel password, checked once for every action that takes it, with
+  // each wrong one counted in the database against the same allowance as the
+  // sign-in form. A staff cancel carries the password too; a customer's
+  // password-less cancel request is answered by cancelBooking() itself.
+  const triesPassword = PANEL_ACTIONS.includes(action) ||
+    (action === 'cancelBooking' && trimmed(payload.password) !== '');
+  if (triesPassword) {
+    if (await isBlocked(req, 'adminLogin')) {
+      return json(res, { status: 'error', message: 'Too many attempts. Wait a while and try again.' }, 429);
+    }
+    if (!isAuthorized(payload)) {
+      await recordFailure(req, 'adminLogin');
+      await throttleFailedLogin();
+      return json(res, { status: 'error', message: action === 'cancelBooking'
+        ? 'Use the confirmation link sent to your registered email.' : 'Unauthorized' }, 401);
+    }
+  }
+
   if (action === 'adminLogin') {
     if (!process.env.ADMIN_PASSWORD) {
       return json(res, { status: 'error', message: 'No ADMIN_PASSWORD set on the server' });
@@ -492,6 +553,13 @@ async function handlePost(req, res) {
     })));
   }
 
+  // The configuration as the signed-in panel needs it: the public copy plus the
+  // reasons typed against time off. The password was checked above. The panel
+  // must read this one, not getConfig, or its next save would write the
+  // public copy back and the reasons would be lost — saveCMS() also keeps a
+  // stored reason whenever a row arrives without one, for an older panel tab.
+  if (action === 'panelConfig') return json(res, await configAnswer(true));
+
   // One page view, counted.
   //
   // A GET that anybody could hold down: it was a public endpoint whose whole
@@ -518,7 +586,19 @@ async function handlePost(req, res) {
   // The same reply covers missing/no-email bookings and delivery failures,
   // so a caller cannot enumerate customers from the response.
   if (action === 'myBookings') {
+    // The words were the same for a match and a miss, but the time was not: a
+    // number with bookings waited for the mail provider and answered a second
+    // later than one without. That difference told a stranger whether a phone
+    // number or address had an appointment coming up. Every answer now takes
+    // at least as long as a send usually does.
+    const started = Date.now();
+    const minimumMs = lookupMinimumMs;
     const reply = {status:'success', message:'If matching bookings have a registered email, their details have been sent there. Check your inbox and spam folder. If nothing arrives, contact the shop.'};
+    const answer = async () => {
+      const wait = minimumMs - (Date.now() - started);
+      if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+      return json(res, reply);
+    };
     // Older tabs performed automatic lookups. Do not let those trigger mail
     // after deployment: only the new explicit request form sets this flag.
     if (payload.sendEmail !== true) return json(res, {status:'error',message:'Please refresh the website to request your bookings by email.'},409);
@@ -529,7 +609,7 @@ async function handlePost(req, res) {
     const variants = legacyVariants(international);
     // Unknown legacy inputs can only match their entire digits, never a suffix.
     if (!international && !email) variants.push(identifier.replace(/\D/g, ''));
-    if (identifier.length > 254 || (email ? !isEmail(email) : key.length < 6)) return json(res, reply);
+    if (identifier.length > 254 || (email ? !isEmail(email) : key.length < 6)) return await answer();
     const sql = db();
     const today = shopNow().date;
     const rows = await withNewSchema(() => sql`
@@ -561,7 +641,7 @@ async function handlePost(req, res) {
         if (!delivered) console.warn('[mail] booking list delivery failed');
       }));
     }
-    return json(res, reply);
+    return await answer();
   }
 
   if (action === 'addBooking') return await addBooking(payload, res, false);
@@ -643,7 +723,7 @@ async function handlePost(req, res) {
   // of them and a hand-written request would still have saved a new price
   // list, because the only thing that had ever been checked was the password
   // every barber knows.
-  if (['reports', 'unlock', 'saveSpecialHours', 'saveCMS', 'uploadImage', 'uploadAppIcon', 'getBookingForEdit', 'editBookingSlots', 'updateBooking'].includes(action)) {
+  if (OWNER_ACTIONS.includes(action)) {
     if (!isAuthorized(payload)) {
       await throttleFailedLogin();
       return json(res, { status: 'error', message: 'Unauthorized' }, 401);
@@ -654,10 +734,22 @@ async function handlePost(req, res) {
         message: 'No REPORTS_PIN set on the server. Add it in Vercel > Settings > Environment Variables.'
       }, 503);
     }
+    // A PIN typed in is a guess, and is counted. An unlock pass is signed
+    // and cannot be guessed, so presenting one that has run out is not.
+    //
+    // The delay below was all there was, and it is per process: parallel
+    // requests each wait their own few seconds side by side, so a four-digit
+    // PIN fell to anyone holding the panel password — every barber — in
+    // minutes. The database count is what actually stops that.
+    const guessed = trimmed(payload.pin) !== '';
+    if (guessed && await isBlocked(req, 'ownerPin')) {
+      return json(res, {
+        status: 'error', locked: true,
+        message: 'Too many wrong PINs. Wait a while and try again.'
+      }, 429);
+    }
     if (!isOwner(payload)) {
-      // Same delay as a wrong password. A PIN is four or six digits, which is
-      // little enough to sit and guess at machine speed otherwise.
-      //
+      if (guessed) await recordFailure(req, 'ownerPin');
       // `locked` tells the panel this was the PIN and not the password, so it
       // can put the keypad back up rather than sending the owner to sign in
       // again for a session that has not expired.
@@ -749,7 +841,7 @@ async function refuseBooking(config, payload, byShop, duration = rota.SLOT_MINUT
   }
 
   if (!date || !time) return 'Please choose a date and a time';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'That date is not valid';
+  if (!isRealDate(date)) return 'That date is not valid';
 
   const minutes = rota.clockToMinutes(time);
   if (minutes === null) return 'That time is not valid';
@@ -1439,7 +1531,11 @@ async function saveCMS(payload, res) {
     // KEPT_SETTINGS below also keeps a complete save from deleting it.
     // The launch marker is server-owned too. Resetting a completed marker
     // from a stale/forged text save would reopen a deliberately closed shop.
-    const keys = Object.keys(payload.settings).filter(key => key !== 'cancel_key' && key !== 'barber_special_hours' && key !== 'booking_launch_2026_11_01' && key !== 'booking_launch_2026_12_01' && key !== 'booking_launch_2027_01_01');
+    // The icon addresses are server-owned as well: uploadAppIcon writes them,
+    // and /api/splash fetches icon_512 from the server, so a text save must
+    // not be able to point it somewhere else.
+    const icons = require('./_lib/icons').ICON_SETTINGS;
+    const keys = Object.keys(payload.settings).filter(key => key !== 'cancel_key' && key !== 'barber_special_hours' && key !== 'booking_launch_2026_11_01' && key !== 'booking_launch_2026_12_01' && key !== 'booking_launch_2027_01_01' && !icons.includes(key));
     keys.forEach(key => {
       statements.push(sql`
         INSERT INTO settings (key, value) VALUES (${key}, ${String(payload.settings[key] ?? '')})
@@ -1542,13 +1638,27 @@ async function saveCMS(payload, res) {
   }
 
   if (Array.isArray(payload.timeOff)) {
+    // The public config no longer carries the reason typed against time off.
+    // A panel tab loaded from it before this change sends rows with no `note`
+    // at all, and writing those back as '' would wipe every reason the owner
+    // had written. Absent means "keep what is stored"; '' means "cleared".
+    const kept = new Map();
+    if (payload.timeOff.some(row => row && row.note === undefined)) {
+      (await sql`SELECT b.name, to_char(t.starts_on, 'YYYY-MM-DD') AS starts_on,
+                        to_char(t.ends_on, 'YYYY-MM-DD') AS ends_on, t.note
+                   FROM time_off t JOIN barbers b ON b.id = t.barber_id`)
+        .forEach(r => kept.set(`${r.name}|${r.starts_on}|${r.ends_on}`, r.note || ''));
+    }
     statements.push(sql`DELETE FROM time_off`);
     payload.timeOff.forEach(row => {
       const from = trimmed(row.from);
       if (!from) return;
+      const to = trimmed(row.to) || from;
+      const note = row.note === undefined
+        ? (kept.get(`${trimmed(row.barber)}|${from}|${to}`) || '') : trimmed(row.note);
       statements.push(sql`
         INSERT INTO time_off (barber_id, starts_on, ends_on, note)
-        SELECT id, ${from}, ${trimmed(row.to) || from}, ${trimmed(row.note)}
+        SELECT id, ${from}, ${to}, ${note}
           FROM barbers WHERE name = ${trimmed(row.barber)}`);
     });
   }

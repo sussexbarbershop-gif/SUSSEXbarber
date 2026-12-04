@@ -120,7 +120,10 @@ function isTheCron(req) {
   const secret = String(process.env.CRON_SECRET || '');
   if (!secret) return false;
   const header = String((req.headers && req.headers.authorization) || '');
-  return header === `Bearer ${secret}`;
+  // Compared as digests, so the time taken says nothing about how much of the
+  // secret a guess got right — a plain === stops at the first wrong character.
+  const digest = text => require('crypto').createHash('sha256').update(text).digest();
+  return require('crypto').timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
 module.exports = async function handler(req, res) {

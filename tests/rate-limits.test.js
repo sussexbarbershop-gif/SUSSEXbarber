@@ -26,6 +26,10 @@ const fakeSql = (strings, ...values) => {
     counters[bucket] = (counters[bucket] || 0) + 1;
     return Promise.resolve([{ hits: counters[bucket] }]);
   }
+  if (/SELECT bucket, hits FROM rate_limit/.test(sql)) {
+    if (failCounting) return Promise.reject(new Error('connection lost'));
+    return Promise.resolve(values.filter(b => counters[b]).map(b => ({ bucket: b, hits: counters[b] })));
+  }
   if (/DELETE FROM rate_limit/.test(sql)) {
     // Both windows for one caller, as forget() sends them.
     values.forEach(bucket => { delete counters[bucket]; });
@@ -47,6 +51,7 @@ Module._load = function (request, ...rest) {
 process.env.DATABASE_URL = 'postgres://test/test';
 process.env.SHOP_TIMEZONE = 'UTC';
 process.env.ADMIN_PASSWORD = 'the-panel-password';
+process.env.REPORTS_PIN = '4821';
 
 const WEEKDAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const config = {
@@ -185,6 +190,59 @@ async function main() {
   // somebody guessing.
   ok('and the count is forgotten',
      Object.keys(counters).filter(b => b.startsWith('adminLogin')), []);
+
+  console.log('--- guessing the password through any panel action ---');
+  // Only adminLogin was counted. allBookings checked the same password and,
+  // when wrong, waited out a per-process delay that parallel requests do not
+  // queue behind — a guesser simply used that door instead.
+  reset();
+  for (let i = 0; i < limits.RULES.adminLogin.perHour; i++) {
+    last = await post({ action: 'allBookings', password: 'guess-' + i }, '6.6.6.7');
+  }
+  ok('each wrong one is refused', last.code, 401);
+  ok('and counted with the sign-in form',
+     counters['adminLogin:h:6.6.6.7'], limits.RULES.adminLogin.perHour);
+  last = await post({ action: 'allBookings', password: 'the-panel-password' }, '6.6.6.7');
+  // Otherwise the limit only hides which wrong guesses were wrong.
+  ok('then even the right one is held back', last.code, 429);
+  last = await post({ action: 'runReminders', password: 'nope' }, '6.6.6.7');
+  ok('through every other panel action too', last.code, 429);
+  last = await post({ action: 'allBookings', password: 'the-panel-password' }, '6.6.6.8');
+  ok('while another address is unaffected', last.code, 200);
+  // A staff cancel carries the password, so it is a way to guess it as well.
+  reset();
+  await post({ action: 'cancelBooking', id: 1, password: 'nope' }, '6.6.6.9');
+  ok('a staff cancel with a wrong password is counted too',
+     counters['adminLogin:h:6.6.6.9'], 1);
+
+  console.log('--- guessing the owner PIN ---');
+  // Every barber holds the panel password; the PIN is four digits.
+  reset();
+  const pinRule = limits.RULES.ownerPin;
+  for (let i = 0; i < pinRule.perHour; i++) {
+    last = await post({ action: 'unlock', password: 'the-panel-password', pin: String(1000 + i) }, '6.6.7.1');
+  }
+  ok('a wrong PIN is refused as the PIN', [last.code, last.answer.locked], [401, true]);
+  ok('and counted', counters['ownerPin:h:6.6.7.1'], pinRule.perHour);
+  last = await post({ action: 'unlock', password: 'the-panel-password', pin: '4821' }, '6.6.7.1');
+  ok('then even the right PIN waits', [last.code, last.answer.locked], [429, true]);
+  ok('the password is not blamed for it', counters['adminLogin:h:6.6.7.1'], undefined);
+  last = await post({ action: 'unlock', password: 'the-panel-password', pin: '4821' }, '6.6.7.2');
+  ok('the owner elsewhere still gets in', last.answer.status, 'success');
+  // A pass is signed, not guessed: presenting one that has run out is not a
+  // wrong PIN, and must not count as one.
+  reset();
+  await post({ action: 'unlock', password: 'the-panel-password', unlockPass: '1.' + 'a'.repeat(64) }, '6.6.7.3');
+  ok('an expired pass is not counted as a guess', counters['ownerPin:h:6.6.7.3'], undefined);
+  // Spread across addresses, each stays under its own limit; together they
+  // still run into the cap on wrong PINs from everywhere.
+  reset();
+  counters['ownerPin:d:all'] = pinRule.allPerDay;
+  last = await post({ action: 'unlock', password: 'the-panel-password', pin: '4821' }, '6.6.7.4');
+  ok('a fresh address is held back once the shop-wide cap is reached', last.code, 429);
+  ok('and a pass already issued still works',
+     (await post({ action: 'unlock', password: 'the-panel-password',
+                   unlockPass: realAuth.issueUnlockPass().pass }, '6.6.7.4')).answer.status, 'success');
 
   console.log('--- the panel is never rate limited ---');
   // The people who run the shop are signed in, and a busy Saturday must not

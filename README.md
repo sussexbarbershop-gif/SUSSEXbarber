@@ -70,10 +70,10 @@ api/
     flexible-bookings.js atomic reassignment with diary/config snapshot guards
     mail.js         the four emails a customer can get
     auth.js         the panel password, the owner's PIN, the cancel token
-    limits.js       how often one number may book
+    limits.js       how often one address may book, look up, or guess the password or PIN
     reports.js      the takings, for the owner's page
 db/schema.sql       the database, and why each column is the way it is
-tests/              53 files, run by `npm test`
+tests/              54 files, run by `npm test`
                     booking-overlap.postgres.cjs: isolated PostgreSQL integration checks
 MIGRATION.md        how the backend works and what to set up from nothing
 ```
@@ -285,6 +285,33 @@ table referencing `customers(id)`. None of them needs this one to change.
 **The panel password and the owner's PIN are different secrets.** Staff sign in
 to work the diary; the takings, the prices and the shop's hours are behind the
 PIN. `ADMIN_PASSWORD` and `REPORTS_PIN`.
+
+**Every wrong password and every wrong PIN is counted in the database**, on
+whichever action it arrived. Until December 2026 only the sign-in form was
+counted: `allBookings` and the owner's pages checked the same secrets behind a
+per-process delay that parallel requests do not queue behind, so the password
+could be guessed through them and any barber could guess the four-digit PIN in
+minutes. Now 15 wrong passwords an hour (60 a day) from one address, or 10 wrong
+PINs an hour (30 a day, 100 a day from everywhere together), hold that address
+back — even a correct guess — until the window passes. A new action that takes
+the password goes in `PANEL_ACTIONS` in `api/index.js`, or its guesses are free.
+`tests/rate-limits.test.js`.
+
+**The public config is public.** `getConfig` leaves out the reason typed against
+a barber's time off ("sick" next to a name is personal data); the signed-in panel
+reads `panelConfig` instead, and a save that arrives without a reason keeps the
+stored one. The icon settings are server-owned like `cancel_key`: only
+`uploadAppIcon` writes them, because `/api/splash` fetches icon_512 from the
+server. `tests/private-settings.test.js`.
+
+**The smaller findings of the December 2026 review** — the CSV export neutralising
+formulas in customer names, names kept out of inline `onclick` strings, the
+panel's toasts written as text, frame/nosniff headers in `vercel.json`, a
+two-second floor on "my bookings" answers so their timing does not reveal a
+match — are each a check in `tests/security-hardening.test.js`.
+`@vercel/blob` is pinned to 2.4.0: 0.27 carried a vulnerable undici, and 2.5+
+pulls in `@vercel/oidc`, which carries a vulnerable zod. Run `npm audit` before
+moving it.
 
 **The reminders run on GitHub Actions**, because a Vercel Hobby cron runs once a
 day and "before the appointment" cannot be done once a day. GitHub is asked for

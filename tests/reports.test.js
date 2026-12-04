@@ -98,11 +98,17 @@ console.log('--- the owner-only routes ---');
 // website's words and the staff were behind the password every barber knows.
 // Hiding those pages in the panel would have changed nothing: a hand-written
 // request still saved a new price list.
-const guard = api.slice(api.indexOf("if (['reports', 'unlock'"),
+const guard = api.slice(api.indexOf("if (OWNER_ACTIONS.includes(action))"),
                         api.indexOf("if (action === 'unlock')"));
+const ownerList = (api.match(/const OWNER_ACTIONS = \[[^\]]*\]/) || [''])[0];
 ['reports', 'unlock', 'saveCMS', 'uploadImage'].forEach(name => {
-  ok(`${name} is owner-only`, guard.includes(`'${name}'`), true);
+  ok(`${name} is owner-only`, ownerList.includes(`'${name}'`), true);
 });
+ok('the guard is the owner list', guard !== '', true);
+// The delay alone was per process, so parallel requests each waited side by
+// side and a four-digit PIN fell in minutes to anyone with the password.
+ok('a wrong PIN is counted in the database', /recordFailure\(req, 'ownerPin'\)/.test(guard), true);
+ok('and too many shut the PIN out', /isBlocked\(req, 'ownerPin'\)/.test(guard), true);
 ok('the panel password first', /isAuthorized\(payload\)/.test(guard), true);
 ok('then the PIN or a pass', /isOwner\(payload\)/.test(guard), true);
 // A wrong PIN must cost the same as a wrong password. Four digits is little

@@ -67,7 +67,7 @@ ok('nor invite another go at the PIN',
 console.log('--- which is the message the server actually sends ---');
 // The two branches of the owner gate, in the order they are checked. If these
 // ever say the same thing, the panel above cannot tell them apart.
-const owner = (api.match(/if \(\['reports', 'unlock'[\s\S]*?\n  \}/) || [''])[0];
+const owner = (api.match(/if \(OWNER_ACTIONS\.includes\(action\)\)[\s\S]*?\n  \}/) || [''])[0];
 ok('the password is refused as Unauthorized',
    /message: 'Unauthorized'/.test(owner), true);
 ok('and the PIN is refused as something else',

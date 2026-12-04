@@ -128,6 +128,8 @@ Worth knowing before you conclude something works:
 | A cancel signing key exposed in config or overwritten by a CMS save | `tests/private-settings.test.js`; keep server secrets out of the shared config |
 | A service duration edit changing the picker but not the reservation | `tests/service-duration.test.js` and `npm run test:postgres`; keep the saved booking duration, both pickers and database exclusion in step |
 | Flexible preference lost when a chair is assigned | Keep `bookings.flexible` separate from `barber`; never infer old preferences. Read FLEXIBLE-BOOKINGS.md before changing assignment, availability, editor or customer mail |
+| A new password action whose wrong guesses are not counted | `tests/rate-limits.test.js`; put it in `PANEL_ACTIONS` (or `OWNER_ACTIONS`) in `api/index.js`, never check `isAuthorized` on its own |
+| Something private added to the public `getConfig` | `tests/private-settings.test.js`; anything only the panel needs goes through `panelConfig`, which takes the password |
 | Leave looking saved after a refused request, or a stale booking slipping past it | `tests/barber-panel.test.js` and `npm run test:postgres`; keep the draft until confirmation and keep schedule saves/final inserts under the same transaction lock |
 
 ---

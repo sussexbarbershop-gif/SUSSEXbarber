@@ -304,9 +304,18 @@ document.addEventListener('visibilitychange', () => {
 // ---- Init ----
 async function fetchLiveCMS() {
     try {
-        const res = await fetch(API_URL + "?action=getConfig", { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        // Signed in, the panel reads its own copy: the public getConfig leaves
+        // out the reasons typed against time off, and a save built from that
+        // copy would have nothing to write back. Before sign-in there is
+        // nothing to save, so the public copy is enough to draw the page.
+        let data;
+        if (adminPassword) {
+            data = await apiPost({ action: 'panelConfig', password: adminPassword });
+        } else {
+            const res = await fetch(API_URL + "?action=getConfig", { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            data = await res.json();
+        }
         if (data.status !== 'success') throw new Error(data.message || 'bad response');
         noteRelease(data);
         // A background refresh must not replace the person being edited or
@@ -1899,7 +1908,7 @@ function renderGallery() {
 
     let html = galleryImages.map(img => `
         <div class="gallery-item">
-            <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.name)}" onerror="this.style.display='none'">
+            <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.name)}" onerror="this.style.display='none'">
             <div class="overlay">
                 <button class="btn btn-danger btn-sm" onclick="deleteGalleryImage(${img.id})">${ICON_DELETE} Delete</button>
             </div>
@@ -2675,7 +2684,7 @@ async function downloadReportSection(section, months) {
  */
 function downloadCSV(filename, rows) {
     const body = rows
-        .map(row => row.map(cell => `"${String(cell == null ? '' : cell).replace(/"/g, '""')}"`).join(','))
+        .map(row => row.map(cell => `"${csvSafe(cell).replace(/"/g, '""')}"`).join(','))
         .join('\r\n');
 
     // A Blob, not a data: URI. encodeURI() on a long report is slow and silently
@@ -2690,6 +2699,21 @@ function downloadCSV(filename, rows) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+}
+
+/**
+ * A cell Excel will show as text, never run as a formula.
+ *
+ * The customer name is typed by anyone on the public form, and quoting a
+ * field does not stop a spreadsheet treating `=HYPERLINK(...)` in it as a
+ * formula once the owner opens the export. A leading apostrophe makes it text.
+ * A phone number such as +31 6 1234 5678 is left alone: it is only digits.
+ */
+function csvSafe(cell) {
+    const text = String(cell == null ? '' : cell);
+    if (/^[=@\t\r]/.test(text)) return "'" + text;
+    if (/^[+-]/.test(text) && !/^[+-][\d\s().-]*$/.test(text)) return "'" + text;
+    return text;
 }
 
 async function refreshReports() {
@@ -3239,7 +3263,7 @@ function renderWeeklyPlannerGrid() {
                     </div>
                     <div class="planner-card-name">${escapeHtml(b.customerName)}</div>
                     <div class="planner-card-detail">${escapeHtml(b.serviceName)}${b.barberName ? ' · ' + escapeHtml(b.barberName) : ''}${b.flexible ? ' · Any Available' : ''}</div>
-                    ${b.customerPhone ? `<a class="planner-card-phone" href="tel:${escapeHtml(b.customerPhone)}">${escapeHtml(b.customerPhone)}</a>` : ''}
+                    ${b.customerPhone ? `<a class="planner-card-phone" href="tel:${encodeURIComponent(b.customerPhone)}">${escapeHtml(b.customerPhone)}</a>` : ''}
                 </div>`).join('');
         }
 
@@ -3416,10 +3440,14 @@ function escapeAttr(str) {
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
+    // The icon is our own markup; the message is text. It carries server
+    // answers and names typed into the panel, and was written in as HTML.
     toast.innerHTML = `
         <span class="toast-icon">${type === 'success' ? ICON_CHECK : type === 'error' ? ICON_CROSS : ICON_INFO}</span>
-        <span>${message}</span>
     `;
+    const text = document.createElement('span');
+    text.textContent = String(message == null ? '' : message);
+    toast.appendChild(text);
     document.body.appendChild(toast);
 
     setTimeout(() => {

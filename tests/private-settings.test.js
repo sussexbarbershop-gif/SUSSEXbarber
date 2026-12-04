@@ -20,7 +20,10 @@ const publicSettings = {
 ICON_SETTINGS.forEach(key => { publicSettings[key] = `https://example.com/${key}.png`; });
 let stored;
 let writes;
+let timeOffRows = [];      // what time_off holds, joined to the barber's name
+let insertedTimeOff = [];  // [from, to, note, barber] per row a save wrote
 const reset = () => {
+  timeOffRows = []; insertedTimeOff = [];
   stored = new Map(Object.entries({ ...publicSettings, cancel_key: KEY, [launch.KEY]:'completed', booking_launch_2026_11_01:'completed', booking_launch_2026_12_01:'completed' }));
   writes = [];
 };
@@ -60,6 +63,16 @@ function execute(query, values) {
   if (/FROM shop_hours/.test(query)) {
     return [{ weekday: 1, is_open: true, opens_at: '10:00:00', closes_at: '18:00:00' }];
   }
+  // Rate-limit counters: nothing counted yet in this fixture.
+  if (/INSERT INTO rate_limit/.test(query)) return [{ hits: 1 }];
+  if (/FROM rate_limit/.test(query)) return [];
+  // A time-off save, statement by statement.
+  if (/leave_conflicts/.test(query)) return [{ leave_conflicts: 0 }];
+  if (/sussex\.unconfirmed_leave|DO \$\$/.test(query)) return [];
+  if (/SELECT name FROM barbers/.test(query)) return [{ name: 'Amir' }];
+  if (/DELETE FROM time_off/.test(query)) return [];
+  if (/INSERT INTO time_off/.test(query)) { insertedTimeOff.push(values); return []; }
+  if (/FROM time_off t JOIN barbers b/.test(query)) return timeOffRows;
   if (/FROM barber_hours|FROM time_off/.test(query)) return [];
   // Keep the real GET fallback from starting a reminder round, at any hour.
   if (/FROM job_runs/.test(query)) return [{ minutes: 0 }];
@@ -195,6 +208,44 @@ async function main() {
     assert.match(key, /^[0-9a-f]{64}$/);
     assert.equal(await coldDb.getCancelKey(), key);
     assert.deepEqual((await coldDb.readConfig()).settings, publicSettings);
+  });
+  // The reason typed against a barber's time off ("sick", "hospital") was in
+  // the public getConfig for anyone to read. The website never shows it.
+  await check('the public config leaves out the reason for time off; the signed-in panel gets it', async () => {
+    timeOffRows = [{ name: 'Amir', starts_on: '2099-01-02', ends_on: '2099-01-03', note: 'hospital' }];
+    const open = await request('GET', { action: 'getConfig' });
+    assert.equal(open.body.timeOff.length, 1);
+    assert.equal(Object.hasOwn(open.body.timeOff[0], 'note'), false);
+    assert.equal(JSON.stringify(open.body).includes('hospital'), false);
+    const panel = await request('POST', { action: 'panelConfig', password: process.env.ADMIN_PASSWORD });
+    assert.equal(panel.body.timeOff[0].note, 'hospital');
+    let code = 0;
+    await api({ method: 'POST', headers: {}, body: JSON.stringify({ action: 'panelConfig', password: 'wrong' }) },
+      { status(c) { code = c; return this; }, setHeader() {}, send() {} });
+    assert.equal(code, 401);
+  });
+  await check('a save from a panel that never saw the reasons keeps them', async () => {
+    timeOffRows = [{ name: 'Amir', starts_on: '2099-01-02', ends_on: '2099-01-03', note: 'hospital' }];
+    await request('POST', { action: 'saveCMS', password: process.env.ADMIN_PASSWORD, pin: process.env.REPORTS_PIN,
+      timeOff: [{ barber: 'Amir', from: '2099-01-02', to: '2099-01-03' },
+                { barber: 'Amir', from: '2099-02-01', to: '2099-02-01', note: '' }] });
+    // Absent keeps what was stored; an empty string is the owner clearing it.
+    assert.deepEqual(insertedTimeOff.map(v => v[2]), ['hospital', '']);
+  });
+  // /api/splash fetches icon_512 from the server. A text save could point it
+  // at any address — an internal one included — so icons are server-owned.
+  await check('a text save cannot repoint the app icons', async () => {
+    const before = stored.get('icon_512');
+    await save({ ...publicSettings, icon_512: 'http://169.254.169.254/latest/meta-data/' });
+    assert.equal(stored.get('icon_512'), before);
+    assert.equal(writes.includes('icon_512'), false);
+  });
+  await check('and the splash screen only ever fetches an uploaded file', async () => {
+    const { isOwnUpload } = require('../api/splash');
+    assert.equal(isOwnUpload('https://abc123.public.blob.vercel-storage.com/icons/icon-512.png'), true);
+    for (const url of ['http://abc123.public.blob.vercel-storage.com/x.png', 'http://169.254.169.254/',
+                       'https://example.com/x.png', 'https://public.blob.vercel-storage.com.evil.test/x.png', 'not a url'])
+      assert.equal(isOwnUpload(url), false, url);
   });
   Module._load = realLoad;
   console.log(failed ? `\n${failed} FAILED` : '\nAll private settings tests passed.');

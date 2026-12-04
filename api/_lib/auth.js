@@ -96,7 +96,10 @@ function unlockPassIsValid(pass, now) {
 
   const expected = signUnlock(until);
   // Same length either way, so this cannot leak the signature a byte at a time.
-  if (signature.length !== expected.length) return false;
+  // Hex only: 64 characters that are not hex decode to fewer bytes, and
+  // timingSafeEqual throws on buffers of different lengths — a made-up pass
+  // answered 500 instead of a plain "enter the PIN again".
+  if (signature.length !== expected.length || !/^[0-9a-f]+$/i.test(signature)) return false;
   return crypto.timingSafeEqual(Buffer.from(signature, 'hex'),
                                 Buffer.from(expected, 'hex'));
 }
@@ -118,10 +121,12 @@ function isOwner(payload) {
  * owner out of their own panel by submitting rubbish, which is a worse day
  * than a slow login.
  *
- * The count is per-process, so a fleet of cold functions each start at zero.
- * That is a real limit and worth being honest about: this raises the cost of
- * a casual guess, it is not a defence against a determined one. The password
- * being long is what does that work.
+ * The count is per-process, so a fleet of cold functions each start at zero,
+ * and parallel requests each wait out their own delay side by side. On its own
+ * that let the PIN be guessed in minutes, so it is not on its own any more:
+ * isBlocked() and recordFailure() in limits.js count every wrong password and
+ * PIN in the database, and that is the defence. This delay only slows the
+ * guesses that are still inside the allowance.
  */
 const failures = new Map();
 

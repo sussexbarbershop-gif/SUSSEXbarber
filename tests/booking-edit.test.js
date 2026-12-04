@@ -60,8 +60,9 @@ async function update(patch={}) {queries=[];return handle('updateBooking',{...ba
     result=await update({name:'Original'});assert.equal(result.unchanged,true);assert.equal(queries.length,0);
     console.log('PASS stale edits, cancellation, DB overlap races, invalid changes and unchanged retries are safe');
     const api=fs.readFileSync(require.resolve('../api/index'),'utf8');
-    const guard=api.slice(api.indexOf("if (['reports', 'unlock'"),api.indexOf("if (action === 'unlock')"));
-    for(const action of ['getBookingForEdit','editBookingSlots','updateBooking','saveSpecialHours']) assert.ok(guard.includes("'"+action+"'"));
+    const guard=api.slice(api.indexOf("if (OWNER_ACTIONS.includes(action))"),api.indexOf("if (action === 'unlock')"));
+    const ownerList=(api.match(/const OWNER_ACTIONS = \[[^\]]*\]/)||[''])[0];
+    for(const action of ['getBookingForEdit','editBookingSlots','updateBooking','saveSpecialHours']) assert.ok(ownerList.includes("'"+action+"'"),action);
     assert.match(guard,/!isAuthorized\(payload\)/);assert.match(guard,/!isOwner\(payload\)/);
     const auth=require('../api/_lib/auth');
     auth.throttleFailedLogin=async()=>{};
