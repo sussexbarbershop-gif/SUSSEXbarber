@@ -143,5 +143,23 @@ ok('chips say whether they are selected', /aria-pressed/.test(html), true);
 ok('a booked chip says so', /already booked/.test(html), true);
 ok('an available one says so', /— available/.test(html), true);
 
+console.log('--- the language it opens in ---');
+// The page used to open in English although most of a Wassenaar shop's
+// customers read Dutch. The markup is English and translated on load, so the
+// declared language, the script's starting language and the toggle's first
+// label must all say Dutch, or a screen reader pronounces Dutch with English
+// rules and the button claims a language the page is not showing.
+ok('the page declares Dutch', /<html lang="nl"/.test(html), true);
+ok('the script starts in Dutch', /window\.currentLang = 'nl';/.test(html), true);
+ok('the toggle reads NL before any script runs',
+   /<button id="langToggleBtn"[^>]*>\s*NL\s*<\/button>/.test(html), true);
+ok('a missing language falls back to Dutch, not English',
+   /currentLang \|\| 'en'/.test(html), false);
+// The open/closed badge is rebuilt after the dictionary has walked the page,
+// so it read "Open Now" on the Dutch page until it chose its own words.
+const badge = (html.match(/function updateBusinessStatus\(\)[\s\S]*?\n        \}\n/) || [''])[0];
+ok('the open/closed badge speaks Dutch too',
+   /'Nu open'/.test(badge) && /'Nu gesloten'/.test(badge), true);
+
 console.log(failed === 0 ? '\nAll metadata tests passed.' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

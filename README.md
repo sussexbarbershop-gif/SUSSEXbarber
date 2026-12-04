@@ -7,6 +7,11 @@ A customer picks a barber, a service, a date and a time, and leaves a name and
 a phone number. The shop sees it immediately, gets an email, and works the
 diary from a panel at `/admin`. There are no accounts and no passwords for
 customers. Phone numbers identify bookings but do not authorize access to them.
+The site opens in Dutch (`<html lang="nl">`, `window.currentLang = 'nl'`); the
+EN/NL button switches to English for that visit only. The markup is still
+written in English, because the English text is the key the translation
+dictionary looks up. A booking carries the language showing when it was made,
+so customer emails follow the page rather than the default.
 The closed-booking notice uses the bold 1 January 2027 announcement as its
 single heading in English and Dutch, replacing the vague opens-soon heading.
 It retains the site's Playfair Display heading font at 24–28px, rather than

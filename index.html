@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="nl" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <!-- viewport-fit=cover is what makes env(safe-area-inset-*) resolve to a
@@ -1627,7 +1627,7 @@
                          still read as the smaller of the two — the letters were
                          two points down. Same padding, same text, same shape. -->
                     <button id="langToggleBtn" onclick="toggleLanguage()" type="button" aria-label="Toggle Language" class="tap-44 px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold tracking-wider border border-gray-300 dark:border-charcoal-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-charcoal-800 transition-colors duration-300 flex items-center justify-center shadow-sm">
-                        EN
+                        NL
                     </button>
                     
                     <!-- No theme button. The device already has that setting, and the
@@ -2919,10 +2919,15 @@
                 }
             }
 
+            // The badge is rebuilt after applyLanguage() has walked the page,
+            // so the dictionary never reached it: it read "Open Now" on the
+            // Dutch page. It picks its own language instead. Before
+            // currentLang exists (the first call below) the default is Dutch.
+            const nl = (window.currentLang || 'nl') === 'nl';
             if (isOpen) {
-                badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Open Now</span>`;
+                badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${nl ? 'Nu open' : 'Open Now'}</span>`;
             } else {
-                badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Closed Now</span>`;
+                badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30"><span class="w-2 h-2 rounded-full bg-rose-500"></span> ${nl ? 'Nu gesloten' : 'Closed Now'}</span>`;
             }
         }
         updateBusinessStatus();
@@ -4179,7 +4184,7 @@
                 // Which language they filled this in in, so the confirmation,
                 // the reminder and everything after it arrive in the same one.
                 // The page has always known; it simply never said.
-                lang: window.currentLang || 'en'
+                lang: window.currentLang || 'nl'
             };
 
             let requestTimeout;
@@ -4653,7 +4658,11 @@
             '~60 min': '~60 min.'
         };
 
-        window.currentLang = 'en';
+        // Most of a Wassenaar shop's customers read Dutch, so the page opens in
+        // Dutch. The markup stays English (it is the dictionary key) and is
+        // translated on first paint by applyConfig() below. The EN/NL button
+        // switches for this visit only; nothing is remembered.
+        window.currentLang = 'nl';
 
         function toggleLanguage() {
             applyLanguage(window.currentLang === 'en' ? 'nl' : 'en');
@@ -5652,7 +5661,7 @@
             scheduleBookingOpeningCheck(bookingAlreadyOpen ? null : config.bookingOpening);
 
             // Newly injected markup is English; restore the active language.
-            if (typeof applyLanguage === 'function') applyLanguage(window.currentLang || 'en');
+            if (typeof applyLanguage === 'function') applyLanguage(window.currentLang || 'nl');
         }
 
         // 1. Paint the static defaults so the page is never blank while loading.
