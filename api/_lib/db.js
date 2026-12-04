@@ -314,7 +314,7 @@ async function readConfig() {
   // to hand visitors the key for signing any booking's cancel link. Keep it
   // out of the shared config, including the panel's copy; only getCancelKey()
   // may supply it to server code that signs or verifies a link.
-  settingsRows.filter(r => r.key !== 'cancel_key' && r.key !== 'barber_special_hours' && r.key !== 'booking_launch_2026_11_01' && r.key !== 'booking_launch_2026_12_01')
+  settingsRows.filter(r => r.key !== 'cancel_key' && r.key !== 'barber_special_hours' && r.key !== 'booking_launch_2026_11_01' && r.key !== 'booking_launch_2026_12_01' && r.key !== 'booking_launch_2027_01_01')
     .forEach(r => { settings[r.key] = r.value; });
 
   // The shop is described a day at a time, and a missing row means closed

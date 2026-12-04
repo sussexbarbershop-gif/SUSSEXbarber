@@ -1733,7 +1733,7 @@ function renderCms() {
     showLiveIcon();
     const openingStatus = document.getElementById('cms_booking_opening_status');
     if (openingStatus) openingStatus.textContent = bookingOpening?.status === 'pending'
-        ? 'Opens once on 1 December 2026 at 00:00 (Netherlands time). After that, this switch controls booking.'
+        ? 'Opens once on 1 January 2027 at 00:00 (Netherlands time). After that, this switch controls booking.'
         : bookingOpening?.status === 'completed'
             ? 'Automatic opening completed. This switch now controls booking; closing it will not reopen it automatically.' : '';
 }

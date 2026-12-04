@@ -92,7 +92,7 @@ ok('which follows the panel too',
    /id="bookingClosed"[\s\S]{0,4600}class="cms-contact-phone"/.test(site), true);
 // Both languages, because the site is EN and NL and the shop should not have
 // to write Dutch to close a form.
-ok('in Dutch as well', /'Online boeken is mogelijk vanaf 1 december 2026\.'/.test(site), true);
+ok('in Dutch as well', /'Online boeken is mogelijk vanaf 1 januari 2027\.'/.test(site), true);
 ok('including the line under it',
    /We zijn alles aan het klaarmaken/.test(site), true);
 
@@ -151,10 +151,13 @@ ok('saying plainly that phone bookings still work',
 console.log('--- one-time launch and an already-open page ---');
 const launch = require('../api/_lib/booking-opening');
 const pending = [{key:launch.KEY,value:'pending'}];
-const beforeMidnight=Date.parse('2026-11-30T22:59:59.000Z');
+const beforeMidnight=Date.parse('2026-12-31T22:59:59.000Z');
 ok('midnight is Amsterdam winter time, not UTC midnight',launch.describe(pending,beforeMidnight).checkAfterMs,1000);
 ok('completion has no next opening',launch.describe([{key:launch.KEY,value:'completed'}]).checkAfterMs,null);
-ok('the marker cannot be pruned',/KEPT_SETTINGS = \[[^\]]*'booking_launch_2026_12_01'/.test(api),true);
+ok('the marker cannot be pruned',/KEPT_SETTINGS = \[[^\]]*'booking_launch_2027_01_01'/.test(api),true);
+// Postponing must not unprotect a launch that already ran in production.
+['booking_launch_2026_11_01','booking_launch_2026_12_01'].forEach(old=>
+  ok('the completed '+old+' stays protected',new RegExp("KEPT_SETTINGS = \\[[^\\]]*'"+old+"'").test(api),true));
 const timerSource=site.match(/^        function scheduleBookingOpeningCheck\([\s\S]*?^        }/m)[0];
 const timers=new Map();let nextTimer=0,fetches=0,response=null;
 const ctx={clearTimeout:id=>timers.delete(id),setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},

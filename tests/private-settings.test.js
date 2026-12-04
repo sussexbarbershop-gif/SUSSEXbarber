@@ -21,7 +21,7 @@ ICON_SETTINGS.forEach(key => { publicSettings[key] = `https://example.com/${key}
 let stored;
 let writes;
 const reset = () => {
-  stored = new Map(Object.entries({ ...publicSettings, cancel_key: KEY, [launch.KEY]:'completed', booking_launch_2026_11_01:'completed' }));
+  stored = new Map(Object.entries({ ...publicSettings, cancel_key: KEY, [launch.KEY]:'completed', booking_launch_2026_11_01:'completed', booking_launch_2026_12_01:'completed' }));
   writes = [];
 };
 
@@ -155,15 +155,18 @@ async function main() {
     assert.equal(stored.get('hero_title'), 'New title');
     assert.equal(stored.get(launch.KEY), 'completed');
     assert.equal(stored.get('booking_launch_2026_11_01'), 'completed');
+    assert.equal(stored.get('booking_launch_2026_12_01'), 'completed');
   });
   await check('an old or forged CMS save cannot re-arm the completed one-time opening', async () => {
-    await save({...publicSettings,booking_open:'no',[launch.KEY]:'pending',booking_launch_2026_11_01:'pending'});
+    await save({...publicSettings,booking_open:'no',[launch.KEY]:'pending',booking_launch_2026_11_01:'pending',booking_launch_2026_12_01:'pending'});
     assert.equal(stored.get(launch.KEY),'completed');assert.equal(stored.get('booking_open'),'no');
     assert.equal(stored.get('booking_launch_2026_11_01'),'completed');
+    assert.equal(stored.get('booking_launch_2026_12_01'),'completed');
     assert.equal(writes.includes(launch.KEY),false);
     const config=await db.readConfig();assert.equal(config.bookingOpening.status,'completed');
     assert.equal(Object.hasOwn(config.settings,launch.KEY),false);
     assert.equal(Object.hasOwn(config.settings,'booking_launch_2026_11_01'),false);
+    assert.equal(Object.hasOwn(config.settings,'booking_launch_2026_12_01'),false);
   });
   await check('a save containing only the private key cannot create or change it', async () => {
     await save({ cancel_key: 'replacement' });
