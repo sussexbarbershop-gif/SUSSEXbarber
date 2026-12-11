@@ -147,11 +147,16 @@ console.log('--- while booking is closed, one gold call button ---');
 // for its number, and site-polish.css paints that class as a transparent nav
 // link — so it showed as plain text, next to the desktop's own "Bellen" link.
 const callButtons = [...site.matchAll(/<a [^>]*data-cta="call"[^>]*>/g)].map(m => m[0]);
-ok('there are two (header and hero)', callButtons.length, 2);
+ok('there are three (header, hero, phone menu)', callButtons.length, 3);
 ok('neither wears the ghost-link class', callButtons.some(b => /cms-contact-phone-link/.test(b)), false);
 ok('both are gold', callButtons.every(b => /\bbg-gold\b/.test(b)), true);
 ok('they still get the panel\'s number', /querySelectorAll\('\.cms-contact-phone-link, \[data-cta="call"\]'\)/.test(site), true);
 ok('and the small "Bellen" link steps aside', /#navActions \.cms-contact-phone-link'\)\.forEach\(el => \{ el\.style\.display = open \? '' : 'none'; \}\)/.test(site), true);
+
+console.log('--- on a phone the header is the logo and the menu ---');
+ok('language and book/call hidden from the phone header', /@media \(max-width:639px\) \{\s*#navActions #langToggleBtn, #navActions \[data-cta\] \{ display:none !important; \}/.test(polish), true);
+ok('and offered in the menu instead', /id="mobileMenu"[\s\S]*?data-cta="book"[\s\S]*?data-cta="call"[\s\S]*?data-lang-choice="nl"[\s\S]*?data-lang-choice="en"/.test(site), true);
+ok('the menu pair shows the current language', /\[data-lang-choice\]'\)\.forEach\(b =>\s*b\.setAttribute\('aria-pressed', String\(b\.dataset\.langChoice === lang\)\)\)/.test(site), true);
 
 console.log('--- the week starts on Monday ---');
 ok('opening hours are sorted Monday first', /const order = \['Monday','Tuesday'[\s\S]{0,200}hours\.slice\(\)\.sort/.test(site), true);

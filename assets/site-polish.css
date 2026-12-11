@@ -113,3 +113,15 @@
     border-radius: 8px;
 }
 #hero [data-cta] { line-height: 46px; }
+
+/* Phones: the header is the logo and the menu button. The language switch and
+   the book/call button moved into the menu (the owner asked; at 375px they
+   crowded the row). !important because the booking switch writes display
+   inline on the call/book buttons. */
+@media (max-width:639px) {
+    #navActions #langToggleBtn, #navActions [data-cta] { display:none !important; }
+}
+/* The menu's language pair: two 44px buttons, the chosen one gold. */
+#menuLang { display:flex; gap:8px; }
+#menuLang button { width:64px; height:44px; border-radius:8px; border:1px solid rgba(127,127,127,.4); background:transparent; color:inherit; font-size:14px; font-weight:600; }
+#menuLang button[aria-pressed="true"] { background:#d4af37; border-color:#d4af37; color:#121212; }

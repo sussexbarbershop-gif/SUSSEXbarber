@@ -1679,9 +1679,17 @@
         <a href="#gallery" class="mobile-link text-2xl font-serif text-gray-900 dark:text-white hover:text-gold dark:hover:text-gold transition-colors" data-translate="Gallery">Gallery</a>
         <a href="#contact" class="mobile-link text-2xl font-serif text-gray-900 dark:text-white hover:text-gold dark:hover:text-gold transition-colors" data-translate="Contact">Contact</a>
         
+        <!-- On a phone the header keeps only the logo and the menu button; the
+             language switch and the book/call button live here instead. In the
+             header they crowded a 375px row beside the logo. -->
         <div class="mt-8 pt-8 border-t border-gray-200 dark:border-charcoal-700 flex flex-col items-center w-64 space-y-4">
-            <p class="text-sm uppercase tracking-widest text-gray-500" data-translate="Call Us">Call Us</p>
+            <a href="#booking" data-cta="book" class="w-full h-12 inline-flex items-center justify-center rounded-lg bg-gold text-charcoal-900 font-semibold">Book Now</a>
+            <a href="tel:+31653730803" data-cta="call" style="display:none" class="w-full h-12 inline-flex items-center justify-center rounded-lg bg-gold text-charcoal-900 font-semibold">Call Us</a>
             <a href="tel:+31653730803" class="tap-44 text-xl text-gold cms-contact-phone">+31 6 53730803</a>
+            <div id="menuLang" role="group" aria-label="Language">
+                <button type="button" data-lang-choice="nl" aria-pressed="true" onclick="chooseLanguage('nl')">NL</button>
+                <button type="button" data-lang-choice="en" aria-pressed="false" onclick="chooseLanguage('en')">EN</button>
+            </div>
         </div>
     </div>
     <script>
@@ -2102,7 +2110,7 @@
 
         document.getElementById('mobileMenuBtn').addEventListener('click', openMobileMenu);
         document.getElementById('closeMobileMenuBtn').addEventListener('click', closeMobileMenu);
-        document.querySelectorAll('.mobile-link').forEach(link => {
+        document.querySelectorAll('.mobile-link, #mobileMenu [data-cta]').forEach(link => {
             // The page has to be released before the browser jumps to the
             // anchor, or it jumps while <body> is still fixed and lands at the
             // top instead.
@@ -4768,6 +4776,12 @@
         // script reads it first; anything but 'en' is Dutch.
         window.currentLang = window.currentLang === 'en' ? 'en' : 'nl';
 
+        /** The menu's NL/EN pair: choose one, rather than flip. */
+        function chooseLanguage(lang) {
+            if (lang !== window.currentLang) toggleLanguage();
+        }
+        window.chooseLanguage = chooseLanguage;
+
         function toggleLanguage() {
             const next = window.currentLang === 'en' ? 'nl' : 'en';
             try { localStorage.setItem('sussex_lang', next); } catch (e) { /* private mode: this visit only */ }
@@ -4787,6 +4801,8 @@
             if (window.updateLookupPresentation) window.updateLookupPresentation(!document.getElementById('lookupError').hidden);
             document.documentElement.setAttribute('lang', lang);
 
+            document.querySelectorAll('[data-lang-choice]').forEach(b =>
+                b.setAttribute('aria-pressed', String(b.dataset.langChoice === lang)));
             // Update Toggle Button Text
             const langBtn = document.getElementById('langToggleBtn');
             if (langBtn) {
