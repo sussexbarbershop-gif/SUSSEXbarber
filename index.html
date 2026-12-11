@@ -1652,7 +1652,7 @@
 
                     <a href="#booking" class="fill-btn hidden sm:block whitespace-nowrap bg-transparent text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-charcoal-700 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-semibold tracking-wider uppercase hover:bg-gold hover:text-charcoal-900 hover:border-gold transition-colors duration-300" data-translate="My Bookings">My Bookings</a>
                     <a href="#booking" data-cta="book" class="fill-btn tap-44 whitespace-nowrap bg-gold text-charcoal-900 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-semibold tracking-wider uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-charcoal-900 transition-colors duration-300">Book Now</a>
-                    <a href="tel:+31653730803" style="display:none" data-cta="call" class="cms-contact-phone-link fill-btn tap-44 whitespace-nowrap bg-gold text-charcoal-900 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-semibold tracking-wider uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-charcoal-900 transition-colors duration-300">Call Us</a>
+                    <a href="tel:+31653730803" style="display:none" data-cta="call" class="fill-btn tap-44 whitespace-nowrap bg-gold text-charcoal-900 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-semibold tracking-wider uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-charcoal-900 transition-colors duration-300">Call Us</a>
                     
                     <!-- Mobile Menu Button -->
                     <button id="mobileMenuBtn" type="button" aria-label="Open menu" class="md:hidden p-2 text-gray-700 dark:text-gray-300 focus:outline-none hover:bg-gray-100 dark:hover:bg-charcoal-800 rounded-lg transition-colors">
@@ -2132,7 +2132,7 @@
                  weaker of the two gold buttons in view, while the small one in
                  the header was the filled one. -->
             <a href="#booking" data-cta="book" class="fill-btn border border-gold bg-gold text-charcoal-900 hover:bg-transparent hover:text-gold px-8 py-4 text-sm font-semibold tracking-wider uppercase transition-all duration-300 inline-block">Reserve Your Chair</a>
-            <a href="tel:+31653730803" style="display:none" data-cta="call" class="cms-contact-phone-link fill-btn border border-gold bg-gold text-charcoal-900 hover:bg-transparent hover:text-gold px-8 py-4 text-sm font-semibold tracking-wider uppercase transition-all duration-300 inline-block">Call Us</a>
+            <a href="tel:+31653730803" style="display:none" data-cta="call" class="fill-btn border border-gold bg-gold text-charcoal-900 hover:bg-transparent hover:text-gold px-8 py-4 text-sm font-semibold tracking-wider uppercase transition-all duration-300 inline-block">Call Us</a>
         </div>
     </section>
 
@@ -5546,7 +5546,9 @@
                     el.textContent = phone;
                     if (el.tagName === 'A') el.setAttribute('href', dialled);
                 });
-                document.querySelectorAll('.cms-contact-phone-link').forEach(el => {
+                // [data-cta="call"] too: the gold "Bel ons" buttons cannot carry
+                // the class, which the nav styles as a plain ghost link.
+                document.querySelectorAll('.cms-contact-phone-link, [data-cta="call"]').forEach(el => {
                     el.setAttribute('href', dialled);
                 });
             }
@@ -5718,6 +5720,11 @@
             // than the hidden class: .tap-44 sets display after Tailwind does.
             document.querySelectorAll('[data-cta="book"]').forEach(el => { el.style.display = open ? '' : 'none'; });
             document.querySelectorAll('[data-cta="call"]').forEach(el => { el.style.display = open ? 'none' : ''; });
+            // The desktop header already has a small "Bellen" link. Beside the
+            // gold "Bel ons" it was the same action twice, so while booking is
+            // closed the gold one stands alone. (On phones and tablets the
+            // small link is hidden by CSS already; '' gives that back.)
+            document.querySelectorAll('#navActions .cms-contact-phone-link').forEach(el => { el.style.display = open ? '' : 'none'; });
             const steps = document.getElementById('stepIndicator');
             if (steps) steps.style.display = open ? '' : 'none';
         }

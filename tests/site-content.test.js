@@ -103,7 +103,7 @@ global.document = {
   },
   createTextNode: text => ({ tagName: '#text', textContent: text, children: [] }),
   querySelectorAll: sel => sel === '.logo-ink' ? [blackLogo] : sel === '.logo-paper' ? [whiteLogo] : sel === '.cms-contact-phone' ? [phoneText]
-                        : sel === '.cms-contact-phone-link' ? [phoneLink]
+                        : sel === '.cms-contact-phone-link, [data-cta="call"]' ? [phoneLink]
                         : sel === '[data-cms-link="instagram"]' ? [igLink]
                         : sel === '.cms-instagram-handle' ? [igHandle]
                         : sel === '[data-cms-link="maps"]' ? [mapsLink] : []

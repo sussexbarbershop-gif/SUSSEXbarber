@@ -89,6 +89,17 @@ console.log('--- contrast ---');
 ok('light mode darkens gold text', /prefers-color-scheme: light\)[\s\S]{0,200}\.text-gold[^{]*\{ color: #8c6d1f; \}/.test(site), true);
 ok('but not on the hero photograph', /#hero \.text-gold[^{]*\{ color: #d4af37; \}/.test(site), true);
 
+console.log('--- while booking is closed, one gold call button ---');
+// First live version: the header's "Bel ons" carried .cms-contact-phone-link
+// for its number, and site-polish.css paints that class as a transparent nav
+// link — so it showed as plain text, next to the desktop's own "Bellen" link.
+const callButtons = [...site.matchAll(/<a [^>]*data-cta="call"[^>]*>/g)].map(m => m[0]);
+ok('there are two (header and hero)', callButtons.length, 2);
+ok('neither wears the ghost-link class', callButtons.some(b => /cms-contact-phone-link/.test(b)), false);
+ok('both are gold', callButtons.every(b => /\bbg-gold\b/.test(b)), true);
+ok('they still get the panel\'s number', /querySelectorAll\('\.cms-contact-phone-link, \[data-cta="call"\]'\)/.test(site), true);
+ok('and the small "Bellen" link steps aside', /#navActions \.cms-contact-phone-link'\)\.forEach\(el => \{ el\.style\.display = open \? '' : 'none'; \}\)/.test(site), true);
+
 console.log('--- the week starts on Monday ---');
 ok('opening hours are sorted Monday first', /const order = \['Monday','Tuesday'[\s\S]{0,200}hours\.slice\(\)\.sort/.test(site), true);
 
