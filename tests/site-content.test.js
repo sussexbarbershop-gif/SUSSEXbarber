@@ -44,8 +44,12 @@ const backend = fs.readdirSync(path.join(root, 'api'))
   .map(f => fs.readFileSync(path.join(root, 'api', f), 'utf8'))
   .join('\n');
 
+// The five texts are read through cmsText(settings, 'hero_title'), which
+// takes both the English key and its "_nl" Dutch partner.
+const cmsTextsSrc = grab('renderCmsTexts');
 const unread = savedByPanel.filter(key =>
   !renderSettingsSrc.includes('settings.' + key) &&
+  !cmsTextsSrc.includes("cmsText(settings, '" + key.replace(/_nl$/, '') + "')") &&
   !backend.includes('.' + key));
 ok('the site or the backend reads every one of them', unread, []);
 
@@ -110,7 +114,10 @@ global.document = {
 };
 function setText(node, value) { node.innerHTML = value; }
 
+global.window = global.window || {};
 eval(grab('setHeroTitle'));
+eval(grab('cmsText'));
+eval(grab('renderCmsTexts'));
 eval(grab('renderExperienceImage'));
 eval(grab('renderBrandImages'));
 eval(renderSettingsSrc);

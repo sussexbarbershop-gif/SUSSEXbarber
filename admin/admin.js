@@ -1714,6 +1714,13 @@ const CMS_FIELDS = {
     cms_about_text: 'about_text',
     cms_team_title: 'team_title',
     cms_team_text: 'team_text',
+    // The Dutch box beside each English one. The site shows the box for the
+    // visitor's language and falls back to the other when one is empty.
+    cms_hero_title_nl: 'hero_title_nl',
+    cms_hero_subtitle_nl: 'hero_subtitle_nl',
+    cms_about_text_nl: 'about_text_nl',
+    cms_team_title_nl: 'team_title_nl',
+    cms_team_text_nl: 'team_text_nl',
     cms_contact_phone: 'contact_phone',
     cms_contact_address: 'contact_address',
     cms_instagram_url: 'instagram_url',

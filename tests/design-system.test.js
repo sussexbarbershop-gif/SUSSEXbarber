@@ -80,6 +80,21 @@ for (const [wrong, why] of [["'Gallerij'", 'spelling'], ["'Boek Nu'", 'case'], [
                             ["Kies je kapper", 'tone'], ["'Werktijden'", 'word']]) {
   ok(`no ${wrong} (${why})`, site.includes(wrong), false);
 }
+// The owner's own texts in both languages. There was one box per text, so
+// a headline typed in Dutch stayed Dutch when a visitor chose English.
+{
+  const cmsText = new Function('window', (site.match(/function cmsText\(settings, key\) \{[\s\S]*?\n        \}/) || [''])[0] + '; return cmsText;');
+  const both = { hero_title: 'Precision work.', hero_title_nl: 'Precisiewerk.' };
+  ok('Dutch visitors get the Dutch box', cmsText({ currentLang: 'nl' })(both, 'hero_title'), 'Precisiewerk.');
+  ok('English visitors get the English box', cmsText({ currentLang: 'en' })(both, 'hero_title'), 'Precision work.');
+  ok('an empty box falls back to the other', cmsText({ currentLang: 'en' })({ hero_title_nl: 'Alleen NL' }, 'hero_title'), 'Alleen NL');
+  // Through window: applyLanguage() is in another script and a bare name was
+  // undefined there, so the first version left the Dutch headline on EN.
+  ok('the language switch redraws them', /window\.renderCmsTexts\(window\.sussexSettings\)/.test(site) && /window\.renderCmsTexts = renderCmsTexts;/.test(site), true);
+  const panelJs = read('admin/admin.js');
+  ok('the panel has a Dutch box for each text', ['hero_title', 'hero_subtitle', 'about_text', 'team_title', 'team_text']
+    .every(k => panelJs.includes(`cms_${k}_nl: '${k}_nl'`) && read('admin/index.html').includes(`id="cms_${k}_nl"`)), true);
+}
 // The panel's Dutch service names reach the page instead of being ignored.
 ok('the owner\'s Dutch service names are learned', /learnServiceNames\(services\);\s*renderServiceCards\(services\)/.test(site), true);
 

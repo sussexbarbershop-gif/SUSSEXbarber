@@ -133,3 +133,6 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="c
     box-sizing: border-box;
     border-radius: 8px;
 }
+
+/* "Nederlands" / "English" above each box of a two-language text. */
+.cms-lang { display:block; margin:12px 0 4px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }

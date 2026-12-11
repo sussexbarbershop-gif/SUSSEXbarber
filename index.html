@@ -2170,6 +2170,16 @@
             }
         }
 
+        /** The panel's text in the reader's language. Each text has an English
+         *  box (the original key) and a Dutch one (key + "_nl"); either may be
+         *  empty and the other stands in. There was one box, so a headline
+         *  typed in Dutch stayed Dutch when a visitor chose English. */
+        function cmsText(settings, key) {
+            const s = settings || {};
+            const en = String(s[key] || '').trim(), nl = String(s[key + '_nl'] || '').trim();
+            return (window.currentLang || 'nl') === 'nl' ? (nl || en) : (en || nl);
+        }
+
         (function paintCachedHero() {
             let settings;
             try {
@@ -2179,9 +2189,10 @@
                 return;   // first visit, private mode, or an older shape
             }
             if (!settings) return;
-            setHeroTitle(document.getElementById('cms-hero-title'), settings.hero_title);
+            setHeroTitle(document.getElementById('cms-hero-title'), cmsText(settings, 'hero_title'));
             const sub = document.getElementById('cms-hero-subtitle');
-            if (sub && settings.hero_subtitle) sub.textContent = String(settings.hero_subtitle).trim();
+            const subText = cmsText(settings, 'hero_subtitle');
+            if (sub && subText) sub.textContent = subText;
         })();
     </script>
 
@@ -4762,6 +4773,7 @@
             // English it saw first.
             if (typeof renderBarberCards === 'function' && window.sussexBarberList) renderBarberCards(window.sussexBarberList);
             if (typeof renderServiceCards === 'function' && window.sussexServiceList) renderServiceCards(window.sussexServiceList);
+            if (window.renderCmsTexts && window.sussexSettings) window.renderCmsTexts(window.sussexSettings);
             document.getElementById('editSummaryService').setAttribute('aria-label', lang === 'nl' ? 'Dienst en kapper wijzigen' : 'Edit service and barber');
             document.getElementById('editSummaryTime').setAttribute('aria-label', lang === 'nl' ? 'Datum en tijd wijzigen' : 'Edit date and time');
             if (window.updateLookupPresentation) window.updateLookupPresentation(!document.getElementById('lookupError').hidden);
@@ -5496,6 +5508,22 @@
             setLogo('.logo-paper', settings.logo_white, 'assets/logo-white.png');
         }
 
+        /** The five panel texts, in the current language. Called again by
+         *  applyLanguage(), so switching EN/NL swaps the owner's own words too. */
+        function renderCmsTexts(settings) {
+            setHeroTitle(document.getElementById('cms-hero-title'), cmsText(settings, 'hero_title'));
+            const map = {
+                'cms-hero-subtitle': cmsText(settings, 'hero_subtitle'),
+                'cms-about-text': cmsText(settings, 'about_text'),
+                'cms-team-title': cmsText(settings, 'team_title'),
+                'cms-team-text': cmsText(settings, 'team_text')
+            };
+            Object.keys(map).forEach(id => {
+                const el = document.getElementById(id);
+                if (el && map[id]) setText(el, map[id]);
+            });
+        }
+
         function renderSettings(settings) {
             if (!settings) return;
             renderExperienceImage(settings);
@@ -5503,13 +5531,13 @@
             // The headline has a shape — two lines, the second gold italic —
             // and setText would flatten it to one plain line. setHeroTitle is
             // defined up beside the hero itself, because it runs there first.
-            setHeroTitle(document.getElementById('cms-hero-title'), settings.hero_title);
+            window.sussexSettings = settings;
+            // Exposed for applyLanguage(), which lives in another script and
+            // could not see this one: switching to EN left the Dutch headline.
+            window.renderCmsTexts = renderCmsTexts;
+            renderCmsTexts(settings);
 
             const map = {
-                'cms-hero-subtitle': settings.hero_subtitle,
-                'cms-about-text': settings.about_text,
-                'cms-team-title': settings.team_title,
-                'cms-team-text': settings.team_text,
                 'cms-contact-address': settings.contact_address
             };
             Object.keys(map).forEach(id => {

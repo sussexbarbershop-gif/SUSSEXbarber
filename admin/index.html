@@ -401,19 +401,29 @@
                                      text, so a typed <br> appeared on the page
                                      as the letters "<br>". The site breaks the
                                      line at the comma instead. -->
+                                <p class="cms-hint">Each text has a Dutch and an English box: the website shows the one for the language the visitor chose, and the other if that one is empty.</p>
                                 <p class="cms-hint">The big text at the top of the website. Whatever you write after the comma drops to a second line and is shown in gold.</p>
+                                <label class="cms-lang" for="cms_hero_title_nl">Nederlands</label>
+                                <input type="text" id="cms_hero_title_nl" class="form-control">
+                                <label class="cms-lang" for="cms_hero_title">English</label>
                                 <input type="text" id="cms_hero_title" class="form-control">
                             </div>
                             
                             <div class="form-group cms-field">
                                 <label class="cms-label">2. Hero Subtitle</label>
                                 <p class="cms-hint">The smaller text below the main title.</p>
+                                <label class="cms-lang" for="cms_hero_subtitle_nl">Nederlands</label>
+                                <input type="text" id="cms_hero_subtitle_nl" class="form-control">
+                                <label class="cms-lang" for="cms_hero_subtitle">English</label>
                                 <input type="text" id="cms_hero_subtitle" class="form-control">
                             </div>
                             
                             <div class="form-group cms-field">
                                 <label class="cms-label">3. About Us Text</label>
                                 <p class="cms-hint">The paragraph explaining your barber shop. Press Enter to start a new paragraph.</p>
+                                <label class="cms-lang" for="cms_about_text_nl">Nederlands</label>
+                                <textarea id="cms_about_text_nl" class="form-control" rows="6"></textarea>
+                                <label class="cms-lang" for="cms_about_text">English</label>
                                 <textarea id="cms_about_text" class="form-control" rows="6"></textarea>
                             </div>
                             
@@ -425,12 +435,18 @@
                             <div class="form-group cms-field">
                                 <label class="cms-label">4. Our Barbers — Heading</label>
                                 <p class="cms-hint">The title above your barbers' photos.</p>
+                                <label class="cms-lang" for="cms_team_title_nl">Nederlands</label>
+                                <input type="text" id="cms_team_title_nl" class="form-control">
+                                <label class="cms-lang" for="cms_team_title">English</label>
                                 <input type="text" id="cms_team_title" class="form-control">
                             </div>
 
                             <div class="form-group cms-field">
                                 <label class="cms-label">5. Our Barbers — Text</label>
-                                <p class="cms-hint">The sentence under that title. Leave both boxes empty to keep the words the website came with, which are the only ones that also appear in Dutch.</p>
+                                <p class="cms-hint">The sentence under that title. Leave every box empty to keep the words the website came with.</p>
+                                <label class="cms-lang" for="cms_team_text_nl">Nederlands</label>
+                                <textarea id="cms_team_text_nl" class="form-control" rows="3"></textarea>
+                                <label class="cms-lang" for="cms_team_text">English</label>
                                 <textarea id="cms_team_text" class="form-control" rows="3"></textarea>
                             </div>
 
