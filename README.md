@@ -8,7 +8,8 @@ a phone number. The shop sees it immediately, gets an email, and works the
 diary from a panel at `/admin`. There are no accounts and no passwords for
 customers. Phone numbers identify bookings but do not authorize access to them.
 The site opens in Dutch (`<html lang="nl">`, `window.currentLang = 'nl'`); the
-EN/NL button switches to English for that visit only. The markup is still
+EN/NL button switches to English, and the choice is remembered in that
+browser (`localStorage` `sussex_lang`; anything but 'en' is Dutch). The markup is still
 written in English, because the English text is the key the translation
 dictionary looks up. A booking carries the language showing when it was made,
 so customer emails follow the page rather than the default.

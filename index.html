@@ -2,6 +2,9 @@
 <html lang="nl" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
+    <!-- The language this browser chose last time, read before anything is
+         painted, so an English reader's refresh does not flash Dutch first. -->
+    <script>try { if (localStorage.getItem('sussex_lang') === 'en') { window.currentLang = 'en'; document.documentElement.lang = 'en'; } } catch (e) {}</script>
     <!-- viewport-fit=cover is what makes env(safe-area-inset-*) resolve to a
          real number on an iPhone. Without it every safe-area rule in the
          stylesheet computes to zero and the bottom of a sheet sits under the
@@ -4758,12 +4761,17 @@
 
         // Most of a Wassenaar shop's customers read Dutch, so the page opens in
         // Dutch. The markup stays English (it is the dictionary key) and is
-        // translated on first paint by applyConfig() below. The EN/NL button
-        // switches for this visit only; nothing is remembered.
-        window.currentLang = 'nl';
+        // translated on first paint by applyConfig() below.
+        //
+        // The EN/NL choice is remembered in this browser. It used to last one
+        // visit, so a refresh put an English reader back on Dutch. The head
+        // script reads it first; anything but 'en' is Dutch.
+        window.currentLang = window.currentLang === 'en' ? 'en' : 'nl';
 
         function toggleLanguage() {
-            applyLanguage(window.currentLang === 'en' ? 'nl' : 'en');
+            const next = window.currentLang === 'en' ? 'nl' : 'en';
+            try { localStorage.setItem('sussex_lang', next); } catch (e) { /* private mode: this visit only */ }
+            applyLanguage(next);
         }
 
         function applyLanguage(lang) {

@@ -151,7 +151,12 @@ console.log('--- the language it opens in ---');
 // label must all say Dutch, or a screen reader pronounces Dutch with English
 // rules and the button claims a language the page is not showing.
 ok('the page declares Dutch', /<html lang="nl"/.test(html), true);
-ok('the script starts in Dutch', /window\.currentLang = 'nl';/.test(html), true);
+ok('the script starts in Dutch unless English was chosen', /window\.currentLang = window\.currentLang === 'en' \? 'en' : 'nl';/.test(html), true);
+// The choice outlives a refresh. It lasted one visit, so an English reader
+// who reloaded was back on Dutch.
+ok('the choice is saved', /localStorage\.setItem\('sussex_lang', next\)/.test(html), true);
+ok('and read before anything is painted',
+   html.indexOf("localStorage.getItem('sussex_lang')") > 0 && html.indexOf("localStorage.getItem('sussex_lang')") < html.indexOf('</head>'), true);
 ok('the toggle reads NL before any script runs',
    /<button id="langToggleBtn"[^>]*>\s*NL\s*<\/button>/.test(html), true);
 ok('a missing language falls back to Dutch, not English',
