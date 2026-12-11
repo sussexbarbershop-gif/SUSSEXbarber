@@ -44,22 +44,22 @@
     #navRow { height:64px; }
     .site-nav .logo-stack { min-width:44px; min-height:44px; }
     .site-nav .logo-stack img { height:48px; width:auto; margin:0 !important; }
-    #navActions { gap:6px; }
+    #navActions { gap:8px; }
     #navActions > * { margin-left:0; margin-right:0; }
     #langToggleBtn { width:44px; padding:0; min-height:44px; font-size:12px; box-shadow:none; }
-    #navActions > a.bg-gold { padding:0 14px; min-height:44px; font-size:13px; display:inline-flex; align-items:center; }
-    #mobileMenuBtn { width:44px; height:44px; padding:10px; }
+    #navActions > a.bg-gold { padding:0 16px; min-height:44px; font-size:14px; display:inline-flex; align-items:center; }
+    #mobileMenuBtn { width:44px; height:44px; padding:12px; }
     #mobileMenuBtn svg { width:24px; height:24px; }
     #bookingPanel { padding:0 16px; }
     #bookingForm { padding:16px; }
     #booking button { letter-spacing:0; }
-    #stepIndicator [id^="stepLabel"] { font-size:11px; }
+    #stepIndicator [id^="stepLabel"] { font-size:12px; }
     #cms-gallery-grid { gap:8px; }
     #cms-gallery-grid .gallery-img { border-radius:10px; }
 }
 
 /* Announce the shop's opening date clearly without changing the manual gate. */
-#bookingClosed #bookingOpeningDate { margin:0 auto 20px; max-width:28rem; font-size:clamp(24px,5vw,28px); line-height:1.3; }
+#bookingClosed #bookingOpeningDate { margin:0 auto 20px; max-width:28rem; font-size:clamp(24px,5vw,30px); line-height:1.3; }
 #bookingClosed #bookingOpeningDate strong { font-weight:700; }
 
 /* Long translated barber names need room on the narrowest phones. Keep the

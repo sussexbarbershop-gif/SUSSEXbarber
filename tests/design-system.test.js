@@ -1,0 +1,128 @@
+// The spacing, type and language rules from the UI/UX review (December 2026).
+//
+// Measured on the live phone layout before it: a third of all paddings,
+// margins and gaps (84 of 257) were off the 4px grid — 10px and 14px mostly,
+// from Tailwind half steps and hand-written CSS — with nine font sizes, one of
+// them 11px on seventeen pieces of text. Nothing looked broken; things simply
+// did not line up, and no two blocks agreed. The rules it settled on:
+//
+//   spacing  every padding, margin and gap a multiple of 4px (Material and
+//            Atlassian both build on 8 with 4 for fine steps); 1-2px stay for
+//            hairlines
+//   type     the Tailwind scale: 12 14 16 18 20 24 30 36 48 60 72, nothing
+//            below 12
+//   words    every translatable key has Dutch, the page starts in Dutch
+//
+// These checks are what keeps the next "just 10px here" from undoing it.
+const fs = require('fs');
+const path = require('path');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+let failed = 0;
+const ok = (label, actual, want) => {
+  const pass = JSON.stringify(actual) === JSON.stringify(want);
+  if (!pass) failed++;
+  console.log((pass ? 'PASS  ' : 'FAIL  ') + label +
+    (pass ? '' : `   got=${JSON.stringify(actual)} want=${JSON.stringify(want)}`));
+};
+
+const TYPE_SCALE = [12, 14, 16, 18, 20, 24, 30, 36, 48, 60, 72];
+const inlineCss = html => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+function offGrid(css) {
+  const bad = [];
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, prop, value] of clean.matchAll(/\b(padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|gap|row-gap|column-gap|font-size)\s*:\s*([^;}{]+)/g)) {
+    for (const [m, num, unit] of value.matchAll(/(\d*\.?\d+)(px|rem)\b/g)) {
+      const px = unit === 'rem' ? +num * 16 : +num;
+      if (!px) continue;
+      if (prop === 'font-size') { if (px < 72 && !TYPE_SCALE.includes(px)) bad.push(`${prop}: ${m}`); }
+      else if (px > 2 && px % 4) bad.push(`${prop}: ${m}`);
+    }
+  }
+  return bad;
+}
+
+const site = read('index.html');
+const cancel = read('cancel.html');
+const adminCss = read('admin/admin.css');
+
+console.log('--- spacing on the 4px grid, type on the scale ---');
+ok('the website\'s own CSS', offGrid(inlineCss(site)), []);
+ok('the cancel page\'s', offGrid(inlineCss(cancel)), []);
+ok('the panel\'s stylesheet', offGrid(adminCss), []);
+// The two smaller sheets were missed by the first pass and caught by measuring
+// the page afterwards: the header button and step labels were still 13px/11px.
+ok('the site\'s polish sheet', offGrid(read('assets/site-polish.css')), []);
+ok('the panel\'s UI sheet', offGrid(read('admin/panel-ui.css')), []);
+const halfSteps = text => [...text.matchAll(/(?:^|[\s"'`])((?:[a-z]+:)*-?(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(?:0|1|2|3)\.5)(?=[\s"'`]|$)/g)].map(m => m[1]);
+ok('no Tailwind half steps (2px, 6px, 10px, 14px)', [...halfSteps(site), ...halfSteps(cancel)], []);
+ok('no text under 12px', (site + cancel).match(/\btext-\[(?:[0-9]|1[01])(?:\.\d+)?px\]/g) || [], []);
+
+console.log('--- every word in Dutch ---');
+const dictSrc = site.slice(site.indexOf('const dict = {'), site.indexOf('function tr(en)'));
+const keys = new Set([...dictSrc.matchAll(/'((?:[^'\\]|\\.)*)'\s*:/g)].map(m => m[1].replace(/\\'/g, "'")));
+const BRANDS = ['Instagram'];
+const untranslated = [...new Set([...site.matchAll(/data-translate="([^"$]+)"/g)].map(m => m[1]))]
+  .filter(k => !keys.has(k) && !BRANDS.includes(k));
+ok('every data-translate key has Dutch', untranslated, []);
+// Found in English on the Dutch page by the review, each one a real visitor's
+// screen: the picker placeholders, the slot status, the thank-you line, the
+// team's working days, the calendar's weekday names, the footer.
+for (const key of ['Choose barber', 'Choose service', 'Available time slots:', 'Thank you,',
+                   '. We look forward to seeing you.', 'Barber', 'Directions', 'Our Barbers',
+                   'John Doe', 'you@example.com', 'Mon', 'Sun', 'By appointment',
+                   '© 2026 Sussex Barber Shop. All rights reserved.']) {
+  ok(`"${key}" has Dutch`, keys.has(key), true);
+}
+// Dutch writes headings in sentence case and the site addresses customers as
+// "u"; these were "Onze Diensten", "Boek Nu" and "Kies je kapper".
+for (const [wrong, why] of [["'Gallerij'", 'spelling'], ["'Boek Nu'", 'case'], ["'Onze Diensten'", 'case'],
+                            ["Kies je kapper", 'tone'], ["'Werktijden'", 'word']]) {
+  ok(`no ${wrong} (${why})`, site.includes(wrong), false);
+}
+// The panel's Dutch service names reach the page instead of being ignored.
+ok('the owner\'s Dutch service names are learned', /learnServiceNames\(services\);\s*renderServiceCards\(services\)/.test(site), true);
+
+console.log('--- contrast ---');
+// #d4af37 on white is 2.0:1. The light-mode override must exist and keep the
+// dark photographs (hero, lightbox) on the bright gold.
+ok('light mode darkens gold text', /prefers-color-scheme: light\)[\s\S]{0,200}\.text-gold[^{]*\{ color: #8c6d1f; \}/.test(site), true);
+ok('but not on the hero photograph', /#hero \.text-gold[^{]*\{ color: #d4af37; \}/.test(site), true);
+
+console.log('--- the week starts on Monday ---');
+ok('opening hours are sorted Monday first', /const order = \['Monday','Tuesday'[\s\S]{0,200}hours\.slice\(\)\.sort/.test(site), true);
+
+console.log('--- the phone sheet goes from date to time ---');
+{
+  // The same harness shape as booking-pickers.test.js, reduced to this rule.
+  const ids = ['bookingPickerSheet','bookingPickerContent','datePickerBtn','timePickerBtn','date','time',
+    'datePickerLabel','timePickerLabel','bookingPickerClose','bookingPickerTitle','datePickerHome',
+    'timePickerHome','customCalendar','timePickerContent','timeChipsGrid','bookingForm','bookingPickerDate'];
+  const nodes = Object.fromEntries(ids.map(id => [id, { id, value: '', events: {}, setAttribute() {},
+    addEventListener(k, f) { this.events[k] = f; }, appendChild(n) { n.parent = this; }, focus() {} }]));
+  const doc = { body: { children: [nodes.bookingPickerSheet] }, getElementById: id => nodes[id], addEventListener() {} };
+  const media = { matches: true, addEventListener() {} };
+  let shown = 0; const micro = [];
+  const win = { matchMedia: () => media, currentLang: 'nl', bookingSheetMotion: { show() { shown++; }, hide() { shown--; } } };
+  // Tasks and microtasks queued separately: the turn to the times must wait
+  // for a task, after the calendar's own click handler has set the date.
+  const tasks = [];
+  new Function('window','document','MutationObserver','setTimeout','queueMicrotask', read('assets/mobile-booking.js'))
+    (win, doc, class { observe() {} }, fn => tasks.push(fn), fn => micro.push(fn));
+  nodes.datePickerBtn.events.click();
+  const day = { disabled: false, closest: s => (s === '[data-booking-dismiss]' ? null : s.includes('#calendarDaysGrid') ? day : day) };
+  nodes.bookingPickerSheet.events.click({ target: day });
+  ok('nothing turns before the date is written', [micro.length, nodes.timePickerContent.parent], [0, undefined]);
+  nodes.date.value = '2027-01-05'; win.syncMobileBooking(); tasks.shift()();
+  ok('picking a date keeps the sheet open', shown, 1);
+  ok('and shows the times in it', nodes.timePickerContent.parent, nodes.bookingPickerContent);
+  ok('with the calendar put back', nodes.customCalendar.parent, nodes.datePickerHome);
+  ok('and the sheet titled for times', nodes.bookingPickerTitle.textContent, 'Kies een tijd');
+}
+
+console.log('--- the panel\'s bookings list fits ---');
+ok('each cell carries its column name for the phone card', /data-label="Date"/.test(read('admin/admin.js')), true);
+ok('and below 768px the rows become cards', /@media \(max-width: 767px\) \{\s*\.bookings-table thead \{ display: none; \}/.test(adminCss), true);
+
+console.log(failed === 0 ? '\nAll design system tests passed.' : `\n${failed} FAILED`);
+process.exit(failed === 0 ? 0 : 1);

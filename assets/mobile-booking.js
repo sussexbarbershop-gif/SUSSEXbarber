@@ -61,6 +61,17 @@
         get('bookingPickerClose').focus({preventScroll:true});
     }
 
+    /** Swap the open sheet's content without closing it (date → time). */
+    function turnTo(kind) {
+        if (!active || active === kind || (kind === 'time' && timeButton.disabled)) { close(); return; }
+        get(active === 'date' ? 'datePickerHome' : 'timePickerHome')
+            .appendChild(get(active === 'date' ? 'customCalendar' : 'timePickerContent'));
+        active = kind;
+        content.appendChild(get(kind === 'date' ? 'customCalendar' : 'timePickerContent'));
+        sync();
+        get('bookingPickerClose').focus({preventScroll:true});
+    }
+
     dateButton.addEventListener('click', () => open('date'));
     timeButton.addEventListener('click', () => open('time'));
     sheet.addEventListener('click', event => {
@@ -68,7 +79,18 @@
         // Capture before the renderer replaces the clicked button, then finish
         // after its original handler has written the date/time and refreshed slots.
         const picked = event.target.closest('#calendarDaysGrid button, #timeChipsGrid button');
-        if (picked && !picked.disabled) queueMicrotask(() => close());
+        if (!picked || picked.disabled) return;
+        // A date is never the last thing chosen: it closed the sheet and left
+        // the customer to find and tap "choose a time" for a second sheet. The
+        // sheet now turns to the times instead, one decision after the other.
+        const wasDate = active === 'date' && typeof picked.closest === 'function' &&
+            !!picked.closest('#calendarDaysGrid');
+        // A task, not a microtask, for the date: with a real tap the browser
+        // runs microtasks between listeners, so a microtask here still came
+        // before the calendar's own handler had written the date, the time
+        // button was still disabled, and the sheet closed after all.
+        if (wasDate) setTimeout(() => turnTo('time'), 0);
+        else queueMicrotask(() => close());
     }, true);
     document.addEventListener('keydown', event => {
         if (!active) return;

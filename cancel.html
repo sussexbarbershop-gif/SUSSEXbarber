@@ -25,13 +25,17 @@
     <header class="border-b border-gray-200 dark:border-charcoal-800">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
             <a href="/" class="font-serif text-lg text-gray-900 dark:text-white hover:text-gold transition-colors">Sussex Barber Shop</a>
-            <a href="/" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gold transition-colors">&larr; Back to the site</a>
+            <a href="/" data-word="back" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gold transition-colors">&larr; Back to the site</a>
         </div>
     </header>
 
     <main class="max-w-lg mx-auto px-4 sm:px-6 py-12 sm:py-20">
         <div id="panel" class="border border-gray-200 dark:border-charcoal-800 rounded-xl p-6 sm:p-8">
             <p id="state" class="text-sm text-gray-500 dark:text-gray-400" aria-live="polite">Finding your appointment…</p>
+            <!-- Every message that goes wrong ends in "call the shop", and the
+                 page offered no way to. The number is the shop's own; the
+                 script below updates it from the site's settings. -->
+            <a id="callShop" href="tel:+31653730803" data-word="call" class="hidden mt-4 inline-flex min-h-[44px] items-center px-6 py-3 rounded-lg bg-gold text-charcoal-900 font-semibold hover:opacity-90 transition-opacity">Call the shop</a>
 
             <div id="details" class="hidden">
                 <h1 data-word="askTitle" class="font-serif text-2xl text-gray-900 dark:text-white mb-1">Cancel this appointment?</h1>
@@ -99,7 +103,10 @@
                 keep:      ['Keep it', 'Laat staan'],
                 cancel:    ['Yes, cancel it', 'Ja, annuleer'],
                 cancelling:['Cancelling…', 'Bezig…'],
-                anyBarber: ['Any Available', 'Elke Beschikbare Kapper'],
+                anyBarber: ['Any Available', 'Elke beschikbare kapper'],
+                back:      ['← Back to the site', '← Terug naar de website'],
+                call:      ['Call the shop', 'Bel de zaak'],
+                at:        [' at ', ' om '],
                 bookAgain: ['Book another time', 'Nieuwe afspraak maken'],
                 doneTitle: ['Your appointment is cancelled', 'Uw afspraak is geannuleerd'],
                 doneText:  ['Thank you for letting us know — we can offer the time to someone else.',
@@ -116,13 +123,30 @@
             // The markup carries the English; only the Dutch has to be painted
             // on, so the page reads correctly before this script runs at all.
             if (nl) {
+                document.title = 'Afspraak annuleren — Sussex Barber Shop';
                 $('state').textContent = t('looking');
                 document.querySelectorAll('[data-word]').forEach(el => {
                     el.textContent = t(el.getAttribute('data-word'));
                 });
             }
 
-            const show = (text) => { $('state').textContent = text; $('state').classList.remove('hidden'); };
+            // Every state shown here is a problem whose answer is the phone.
+            const show = (text) => {
+                $('state').textContent = text;
+                $('state').classList.remove('hidden');
+                if (text !== t('looking')) $('callShop').classList.remove('hidden');
+            };
+            // The number in the markup is a fallback; the shop can change its
+            // number in the panel, and this page should follow.
+            fetch('/api?action=getConfig').then(r => r.json()).then(c => {
+                const phone = String((c && c.settings && c.settings.contact_phone) || '').trim();
+                if (/d/.test(phone)) $('callShop').href = 'tel:' + phone.replace(/[^d+]/g, '');
+            }).catch(() => {});
+            // "2026-12-14 at 10:00" read like a database row. The day name
+            // and month in words are what a person checks a date against.
+            const when = (date, time) => new Intl.DateTimeFormat(nl ? 'nl-NL' : 'en-GB', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+            }).format(new Date(date + 'T12:00:00Z')) + t('at') + time;
             const finish = (title, text) => {
                 $('state').classList.add('hidden');
                 $('details').classList.add('hidden');
@@ -158,7 +182,7 @@
                     if (b.cancelled) return finish(t('alreadyT'), t('alreadyX'));
                     if (b.past) return finish(t('pastT'), t('pastX'));
 
-                    $('dWhen').textContent = b.date + say([' at ', ' om ']) + b.time;
+                    $('dWhen').textContent = when(b.date, b.time);
                     $('dService').textContent = b.service || '—';
                     $('dBarber').textContent = b.barber || t('anyBarber');
                     $('dName').textContent = b.name || '—';

@@ -54,6 +54,8 @@ global.document = {
   querySelectorAll: () => []
 };
 global.window = { sussexBarberHours: {} };
+// English for this harness; index.html's tr() reads its own dictionary.
+global.tr = en => en;
 
 eval(['renderBarberCards', 'renderTeamGrid', 'escapeText', 'escapeAttribute',
       'updateBarberPickerLabel', 'setPickerLabelState', 'updateStep1Ready'].map(grab).join('\n'));
@@ -121,7 +123,11 @@ window.sussexBarberHours = {
           { day: 'Wednesday', working: false }]
 };
 renderTeamGrid([{ name: 'Hemen' }]);
-ok('team grid: shows real working days, not a rating', teamContainer.innerHTML.includes('Tue · Fri'), true);
+ok('team grid: shows real working days, not a rating',
+   teamContainer.innerHTML.replace(/<[^>]+>/g, '').includes('Tue · Fri'), true);
+// The line was one English string, so the Dutch page read "Tue · Wed · Fri".
+ok('team grid: each day is its own translatable word',
+   /data-translate="Tue"[^>]*>Tue<\/span> · <span data-translate="Fri"/.test(teamContainer.innerHTML), true);
 ok('team grid: no invented star rating', teamContainer.innerHTML.includes('★'), false);
 
 console.log('--- and the row is centred whatever the size of the team ---');

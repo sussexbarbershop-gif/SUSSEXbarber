@@ -102,7 +102,8 @@ console.log('--- one anatomy for every block in a dialog ---');
 // margins, three hint paragraphs at 8px, 6px and 12px, and a photo-and-name
 // row that wrapped on a phone into two ragged columns. Nothing was wrong with
 // any one of them; they had no rule in common, so nothing lined up.
-ok('a block is a rule, not a copy', /.sheet-block { margin-bottom: 26px; }/.test(css), true);
+// 28px since December 2026: every spacing value sits on the 4px grid now.
+ok('a block is a rule, not a copy', /.sheet-block { margin-bottom: 28px; }/.test(css), true);
 ok('and so is its heading', /.sheet-title {/.test(css), true);
 ok('and its line of explanation', /.sheet-hint {/.test(css), true);
 // The dialog should carry no sizes of its own beyond its own width.

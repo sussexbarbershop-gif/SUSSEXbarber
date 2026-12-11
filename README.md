@@ -73,7 +73,7 @@ api/
     limits.js       how often one address may book, look up, or guess the password or PIN
     reports.js      the takings, for the owner's page
 db/schema.sql       the database, and why each column is the way it is
-tests/              54 files, run by `npm test`
+tests/              55 files, run by `npm test`
                     booking-overlap.postgres.cjs: isolated PostgreSQL integration checks
 MIGRATION.md        how the backend works and what to set up from nothing
 ```
@@ -296,6 +296,21 @@ PINs an hour (30 a day, 100 a day from everywhere together), hold that address
 back — even a correct guess — until the window passes. A new action that takes
 the password goes in `PANEL_ACTIONS` in `api/index.js`, or its guesses are free.
 `tests/rate-limits.test.js`.
+
+**Spacing, type and words follow one system** (December 2026 review). Every
+padding, margin and gap is a multiple of 4px — the 8px grid of Material and
+Atlassian, with 4px for fine steps — because a third of them were 10px or 14px
+and nothing lined up. Font sizes come from the Tailwind scale (12 14 16 18 20
+24 30 …) and nothing is under 12px; running text is at least 1.5 line height.
+Inside a group the space is smaller than between groups, so related things read
+as related. Gold text is #8c6d1f in light mode (#d4af37 on white is 2.0:1) but
+stays bright on the dark hero photograph. Every `data-translate` key has Dutch,
+the owner's Dutch service names from the panel reach the page
+(`learnServiceNames()`), text set after the language pass goes through
+`tr()`, and the calendar and opening hours start on Monday. Until booking
+opens, the book buttons become "Bel ons" and the step bar hides. On a phone,
+picking a date turns the sheet to the times. `tests/design-system.test.js`
+holds all of it; a new class like `p-3.5` or `text-[11px]` fails it.
 
 **The public config is public.** `getConfig` leaves out the reason typed against
 a barber's time off ("sick" next to a name is personal data); the signed-in panel

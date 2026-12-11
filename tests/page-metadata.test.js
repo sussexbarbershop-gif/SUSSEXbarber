@@ -141,7 +141,8 @@ ok('the grid is labelled', /id="timeChipsGrid"[^>]*aria-label="Available times"/
 // otherwise, so a screen reader reads eighteen identical times.
 ok('chips say whether they are selected', /aria-pressed/.test(html), true);
 ok('a booked chip says so', /already booked/.test(html), true);
-ok('an available one says so', /— available/.test(html), true);
+// In the reader's language: the label is tr('available'), beschikbaar in Dutch.
+ok('an available one says so', html.includes("— ${tr('available')}") && /'available': 'beschikbaar'/.test(html), true);
 
 console.log('--- the language it opens in ---');
 // The page used to open in English although most of a Wassenaar shop's

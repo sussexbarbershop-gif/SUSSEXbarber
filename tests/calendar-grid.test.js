@@ -13,11 +13,16 @@ for(const [now,end] of [['2026-09-28T12:00:00Z','2026-10-27'],['2026-12-31T12:00
   const doc={getElementById:id=>nodes[id],createElement:tag=>({tag,dataset:{},children:[],appendChild(n){this.children.push(n);},setAttribute(k,v){this[k]=v;},addEventListener(k,f){this[k]=f;}})};
   const render=new Function('document','window','calendarWindow','isClosedOn','noSlotsOn','selectedBarberName','Event',grab('renderCustomCalendar')+';return renderCustomCalendar;')(doc,{currentLang:'en'},()=>dates,d=>d.getDay()===0,()=>false,()=>'',class {});
   render();const buttons=nodes.calendarDaysGrid.children.filter(n=>n.tag==='button');
-  assert.equal(buttons.length,30);assert.equal(nodes.calendarDaysGrid.children.indexOf(buttons[0]),dates[0].getDay());
+  // Monday-first, as a Dutch calendar is read: the header starts at ma, so
+  // the first date sits (getDay()+6)%7 cells in. Sunday-first put "zo", a
+  // closed day, in the first column of every week.
+  assert.equal(buttons.length,30);assert.equal(nodes.calendarDaysGrid.children.indexOf(buttons[0]),(dates[0].getDay()+6)%7);
   assert.deepEqual(buttons.map(n=>n.dataset.date),dates.map(iso));
   buttons.forEach((b,i)=>assert.equal(!!b.disabled,dates[i].getDay()===0));
   const chosen=buttons.find(b=>!b.disabled);chosen.click();assert.equal(nodes.date.value,chosen.dataset.date);assert.equal(changes,1);
 }
 assert.equal(iso(windowOf(new Date('2026-09-27T22:30:00Z'))[0]),'2026-09-28','Amsterdam date, not visitor date');
 assert.equal(html.includes('id="calNextBtn"'),false,'no misleading month navigation for a rolling window');
+const header=(html.match(/<!-- Monday first[\s\S]*?<\/div>\s*<div id="calendarDaysGrid"/)||[''])[0];
+assert.deepEqual([...header.matchAll(/data-translate="(\w+)"/g)].map(m=>m[1]),['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],'header matches the Monday-first grid');
 console.log('PASS 30 rendered dates across month/year/leap/DST boundaries, weekday alignment, closures and selection');

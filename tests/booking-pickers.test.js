@@ -187,6 +187,9 @@ function updateDesktopLiveSummary() {}
 function renderCustomCalendar() {}
 function renderTimeChips() {}
 function noSlotsOn() { return false; }
+// English, as the page starts in that language for this harness; the Dutch
+// words come from index.html's dictionary through the real tr().
+function tr(en) { return en; }
 let bookedTimesList = [];
 
 eval([

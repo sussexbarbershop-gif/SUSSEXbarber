@@ -871,27 +871,27 @@ function renderBookings() {
     // columns rendered blank.
     tbody.innerHTML = filtered.map(b => `
         <tr>
-            <td class="cell-strong">${escapeHtml(b.customerName)}</td>
-            <td>${b.customerPhone
+            <td class="cell-strong" data-label="Customer">${escapeHtml(b.customerName)}</td>
+            <td data-label="Phone">${b.customerPhone
                     ? `<a class="cell-link" href="tel:${encodeURIComponent(b.customerPhone)}">${escapeHtml(b.customerPhone)}</a>`
                     : '—'}</td>
-            <td>${escapeHtml(b.serviceName)}</td>
-            <td>${escapeHtml(b.barberName || 'Any')}${b.flexible ? '<small class="booking-flexible">Any Available</small>' : ''}</td>
-            <td>${escapeHtml(b.date)}</td>
-            <td>${escapeHtml(b.time)}</td>
-            <td class="cell-muted cell-nowrap" title="${escapeAttr(bookedAtFull(b.bookedAt))}">${escapeHtml(bookedAgo(b.bookedAt))}${
+            <td data-label="Service">${escapeHtml(b.serviceName)}</td>
+            <td data-label="Barber">${escapeHtml(b.barberName || 'Any')}${b.flexible ? '<small class="booking-flexible">Any Available</small>' : ''}</td>
+            <td class="cell-nowrap" data-label="Date">${escapeHtml(b.date)}</td>
+            <td data-label="Time">${escapeHtml(b.time)}</td>
+            <td class="cell-muted cell-nowrap" data-label="Booked" title="${escapeAttr(bookedAtFull(b.bookedAt))}">${escapeHtml(bookedAgo(b.bookedAt))}${
                 // Only the ones we took ourselves are marked. Marking both
                 // would put a label on every row in the table, which is the
                 // same as marking none.
                 b.source === 'shop' ? ' <span class="cell-muted" title="Taken by the shop, not booked on the website">· by phone</span>' : ''}</td>
-            <td>${b.date < day
+            <td data-label="Status">${b.date < day
                     ? '<span class="cell-muted">Past</span>'
                     : '<span class="status-badge confirmed">● Booked</span>' +
                       // Whether the morning reminder can reach them. Only the
                       // absence is marked: a note on every row that does have
                       // an address would be a note on most of the table.
                       (b.hasEmail ? '' : '<span class="cell-muted cell-nowrap" title="No email address, so no reminder can be sent"> no reminder</span>')}</td>
-            <td><div class="booking-row-actions">
+            <td data-label="Actions"><div class="booking-row-actions">
                 <button class="btn btn-secondary btn-sm" onclick="openBookingEditor('${escapeAttr(b.id)}')" title="Edit this booking">Edit</button>
                 <button class="btn btn-danger btn-sm" onclick="cancelBookingById('${escapeAttr(b.id)}')" title="Cancel this booking">Cancel</button>
             </div></td>
