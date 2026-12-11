@@ -93,3 +93,43 @@
     #barberModal .modal-body { padding:16px; }
     #barberModal .modal-footer > .btn { padding:8px 8px; font-size:12px; }
 }
+
+/* Panel controls: one radius and one height, the website's 8px and 44px.
+   Measured side by side they were 6, 8 and 10px round and 33 to 44px tall
+   (the filter tabs, "All barbers", Add Booking, Edit). Cards keep 12px: a card
+   is a surface, not a control. AGENTS.md, "UI rules". */
+.btn, .filter-tab, .picker-toggle, .slot-chip,
+.modal input:not([type="checkbox"]):not([type="file"]), .modal select, .modal textarea,
+.brand-image-upload::file-selector-button { border-radius: 8px; }
+.btn, .btn-sm, .filter-tab, .picker-toggle { min-height: 44px; }
+
+/* One toolbar under a list: the filters on the left, the tools on the right,
+   one 44px row on a laptop; on narrower screens the two groups wrap as whole
+   groups, 8px apart, never into a column of mismatched buttons. */
+.list-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:16px 20px 0; }
+.list-toolbar-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.list-toolbar .barber-filter, .list-toolbar .picker-toggle { height:44px; }
+/* The tabs' tray was 4px of padding around 44px tabs, a 52px control in a
+   row of 44px ones. The tray is now exactly the tabs' height. */
+.filter-tabs { padding:0; gap:4px; align-items:center; }
+.filter-tab { min-height:44px; padding:0 16px; white-space:nowrap; }
+/* Too many to fit: whole tabs move to a second line, never half a label. */
+.filter-tabs { flex-wrap:wrap; }
+/* Wrapped tabs share their row, so a lone last tab is not a stub. */
+.filter-tab { flex:1 1 auto; }
+/* Every card header the same height, with or without a button in it: a title
+   alone was 55px, a title and a button 77px, on the same page. */
+.data-card-header { min-height:77px; }
+@media (max-width:639px) {
+    .list-toolbar { padding:12px 16px 0; }
+    .list-toolbar-tools { width:100%; }
+    .list-toolbar-tools > * { flex:1 1 auto; }
+}
+
+/* Fields are controls too: the Website Text boxes were 42px and the opening
+   hours' time boxes 38px, beside 44px buttons in the same rows. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="hidden"]) {
+    min-height: 44px;
+    box-sizing: border-box;
+    border-radius: 8px;
+}

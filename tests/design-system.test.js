@@ -89,6 +89,44 @@ console.log('--- contrast ---');
 ok('light mode darkens gold text', /prefers-color-scheme: light\)[\s\S]{0,200}\.text-gold[^{]*\{ color: #8c6d1f; \}/.test(site), true);
 ok('but not on the hero photograph', /#hero \.text-gold[^{]*\{ color: #d4af37; \}/.test(site), true);
 
+console.log('--- every button has the same rounded corners ---');
+// The hero's call button went live square (0px) beside 8px buttons
+// everywhere else; the owner spotted it from a screenshot. Every element
+// drawn as a button carries a rounded-* class: rounded-lg (8px) as standard,
+// rounded-full only for the floating chips over the map.
+const square = [];
+for (const file of ['index.html', 'cancel.html', 'privacy.html', 'terms.html']) {
+  const text = read(file);
+  for (const [, cls] of text.matchAll(/<(?:a|button)\b[^>]*class="([^"]*)"/g)) {
+    if (/\b(bg-gold|border-gold|bg-red-600|bg-charcoal-900|fill-btn)\b/.test(cls) && !/\brounded(-\w+)?\b/.test(cls)) {
+      square.push(`${file}: ${cls.slice(0, 60)}`);
+    }
+  }
+}
+ok('no square buttons', square, []);
+ok('the time chips share the radius', /const chipBase = [^;]*rounded-lg/.test(site), true);
+// Controls in one row are one height. The header's NL, Mijn afspraken and
+// Bel ons were 38, 38 and 36px (and 12px beside 14px type on phones); the
+// panel's were 33 to 44px round 6, 8 and 10px.
+const polish = read('assets/site-polish.css'), panelUi = read('admin/panel-ui.css');
+ok('header controls: one height, radius and type size',
+   /#navActions > a, #navActions > button \{[^}]*height: 44px;[^}]*border-radius: 8px;[^}]*font-size: 14px;/.test(polish), true);
+ok('panel controls: 8px corners', /\.btn, \.filter-tab, \.picker-toggle, \.slot-chip,[\s\S]{0,200}\{ border-radius: 8px; \}/.test(panelUi), true);
+ok('panel controls: 44px tall', /\.btn, \.btn-sm, \.filter-tab, \.picker-toggle \{ min-height: 44px; \}/.test(panelUi), true);
+ok('the panel table buttons too', /\.booking-row-actions > \.btn \{[^}]*min-height:44px/.test(adminCss), true);
+// Two control heights on the website: 44px (header, chips) and 48px (form
+// fields, form and main buttons). They were 48, 50, 54 and 58px side by side.
+const formRule = (polish.match(/#barberPickerBtn, #servicePickerBtn[\s\S]*?\{([^}]*)\}/) || ['', ''])[1];
+ok('website form controls are one 48px height', /height: 48px;/.test(formRule) && /border-radius: 8px;/.test(formRule), true);
+for (const id of ['#submitBtn', '#backToStep2Btn', '#goToStep2Btn', '#datePickerBtn', '#hero [data-cta]'])
+  ok(id + ' is in that rule', polish.slice(polish.indexOf('#barberPickerBtn, #servicePickerBtn'), polish.indexOf('height: 48px;', polish.indexOf('#barberPickerBtn, #servicePickerBtn'))).includes(id), true);
+// The Bookings toolbar: title and Add in the header, the rest in one toolbar.
+const panelHtml = read('admin/index.html');
+ok('bookings header holds only the title and Add', /<div class="data-card-header">\s*<h3>Bookings<\/h3>\s*<button[^>]*openShopBookingModal\(\)[^>]*>[^<]*<\/button>\s*<\/div>/.test(panelHtml), true);
+ok('filters and tools share one toolbar', /<div class="list-toolbar">\s*<div class="filter-tabs" id="bookingFilters">[\s\S]*?<div class="list-toolbar-tools">\s*<select id="bookingsBarberFilter"/.test(panelHtml), true);
+ok('the tab tray is the tabs\' height', /\.filter-tabs \{ padding:0;/.test(panelUi) && /\.filter-tab \{ min-height:44px; padding:0 16px; white-space:nowrap; \}/.test(panelUi), true);
+ok('panel fields are 44px too', /input:not\(\[type="checkbox"\]\)[^{]*\{\s*min-height: 44px;/.test(panelUi), true);
+
 console.log('--- while booking is closed, one gold call button ---');
 // First live version: the header's "Bel ons" carried .cms-contact-phone-link
 // for its number, and site-polish.css paints that class as a transparent nav
@@ -133,7 +171,7 @@ console.log('--- the phone sheet goes from date to time ---');
 
 console.log('--- the panel\'s bookings list fits ---');
 ok('each cell carries its column name for the phone card', /data-label="Date"/.test(read('admin/admin.js')), true);
-ok('and below 768px the rows become cards', /@media \(max-width: 767px\) \{\s*\.bookings-table thead \{ display: none; \}/.test(adminCss), true);
+ok('and when the list is narrower than 940px the rows become cards', /@container \(max-width: 940px\) \{\s*\.bookings-table thead \{ display: none; \}/.test(adminCss), true);
 
 console.log(failed === 0 ? '\nAll design system tests passed.' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

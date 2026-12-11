@@ -697,10 +697,13 @@ button, a, input, select, textarea,
 .bookings-table thead th, .bookings-table tbody td { padding: 12px; }
 /* "4h ago · by phone" on one line was the widest cell; it may take two. */
 .bookings-table tbody td[data-label="Booked"] { white-space: normal; min-width: 96px; }
-@media (max-width: 767px) {
+/* Cards by the space the list actually has, not by the screen: with the
+   sidebar open an 800px tablet left the table 445px and a sideways scroll. */
+.table-responsive { container-type: inline-size; }
+@container (max-width: 940px) {
     .bookings-table thead { display: none; }
     .bookings-table, .bookings-table tbody, .bookings-table tr, .bookings-table td { display: block; width: 100%; }
-    .bookings-table tr { padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+    .bookings-table tr { padding: 12px 20px; border-bottom: 1px solid var(--border-color); }
     .bookings-table tbody tr:last-child { border-bottom: none; }
     /* Block, not flex: a flex cell spread "O'Brien" and "Any Available" to
        opposite edges. The label floats left; the value stays one run. */
@@ -1125,16 +1128,17 @@ textarea.form-control { resize: vertical; line-height: 1.6; }
    variable this stylesheet does not have. */
 .lang-toggle {
     /* Measured against the site's own button rather than guessed at: 36px
-       tall, 12px type at weight 500, 12px either side, an 8px corner. */
-    height: 36px;
+       tall, 12px type at weight 500, 12px either side, an 8px corner. Now 44px,
+       14px at 600: the website's header controls were unified (UI rules). */
+    height: 44px;
     padding: 0 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-secondary);
     font-family: 'Inter', sans-serif;
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
     transition: var(--transition);
 }
@@ -1426,7 +1430,7 @@ textarea.form-control { resize: vertical; line-height: 1.6; }
 #barberModalRota .hours-row > .day-name { grid-column:1; grid-row:1; }
 #barberModalRota .hours-row > .toggle-switch { grid-column:2; grid-row:1; }
 #barberModalRota .hours-row > .time-inputs { grid-column:1 / -1; grid-row:2; }
-.booking-row-actions > .btn { flex:0 0 auto; min-width:64px; min-height:36px; justify-content:center; border-radius:8px; }
+.booking-row-actions > .btn { flex:0 0 auto; min-width:64px; min-height:44px; justify-content:center; border-radius:8px; }
 @media (max-width:767px) { .booking-row-actions > .btn { min-height:44px; } }
 
 /* Reuse Management's PIN card rather than a second, unrelated login design. */

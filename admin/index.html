@@ -233,26 +233,30 @@
                      the top - not buried under next month's diary. -->
                 <div id="page-bookings" class="page-section active">
                     <div class="data-card">
-                        <div class="data-card-header" style="flex-wrap:wrap; gap:12px;">
+                        <!-- Two rows, not a column. The title and the one thing to create
+                             share the header; the ways of looking at the list share a
+                             toolbar under it. At 800px the old header stacked into a
+                             165px column of 44-54px controls and the tabs sat in a
+                             58px tray: bigger and taller than anything near them. -->
+                        <div class="data-card-header">
                             <h3>Bookings</h3>
-                            <div class="data-card-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                                <button class="btn btn-primary btn-sm" onclick="openShopBookingModal()">+ Add Booking</button>
-                                <select id="bookingsBarberFilter" class="barber-filter" aria-label="Show one barber's bookings"></select>
-                                <button class="btn btn-secondary btn-sm" onclick="exportBookingsCSV()">Export CSV</button>
-                                <button class="btn btn-secondary btn-sm" onclick="fetchLiveBookings()" style="display:flex; align-items:center; gap:6px;">
-                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                                    Refresh
-                                </button>
-                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="openShopBookingModal()">+ Add Booking</button>
                         </div>
-
-                        <div class="data-card-actions" style="padding: 15px 20px 0 20px;">
+                        <div class="list-toolbar">
                             <div class="filter-tabs" id="bookingFilters">
                                 <button class="filter-tab active" data-filter="all" onclick="setBookingFilter('all')">All</button>
                                 <button class="filter-tab" data-filter="today" onclick="setBookingFilter('today')">Today</button>
                                 <button class="filter-tab" data-filter="week" onclick="setBookingFilter('week')">This Week</button>
                                 <button class="filter-tab" data-filter="upcoming" onclick="setBookingFilter('upcoming')">Upcoming</button>
                                 <button class="filter-tab" data-filter="timeOff" onclick="setBookingFilter('timeOff')">Time off conflicts</button>
+                            </div>
+                            <div class="list-toolbar-tools">
+                                <select id="bookingsBarberFilter" class="barber-filter" aria-label="Show one barber's bookings"></select>
+                                <button class="btn btn-secondary btn-sm" onclick="exportBookingsCSV()">Export CSV</button>
+                                <button class="btn btn-secondary btn-sm" onclick="fetchLiveBookings()">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    Refresh
+                                </button>
                             </div>
                         </div>
 

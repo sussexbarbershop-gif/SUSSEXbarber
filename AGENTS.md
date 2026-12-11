@@ -90,6 +90,33 @@ what you would have wanted.
 
 ---
 
+## UI rules — every section, every change
+
+These hold on the website, the cancel page and the panel alike. When you
+change one button, card or label, find every other one of its kind and check
+it matches; "the one I touched looks right" is not done. `tests/design-system.test.js`
+checks what a machine can.
+
+1. **Spacing** is a multiple of 4px (8px for layout). Inside a group the gap
+   is smaller than between groups.
+2. **Type** comes from the scale 12 14 16 18 20 24 30 …; nothing under 12px;
+   running text at line height 1.5.
+3. **Buttons** all have rounded corners: `rounded-lg` (8px). `rounded-full`
+   only for floating chips over the map. No square button, ever.
+4. **Touch targets** are at least 44px high, and controls that sit in one row
+   (the header, a toolbar, a table's actions) are exactly one height, one
+   radius and one type size, on the website and in the panel alike.
+   There are two heights and no others: **44px** for the header, toolbars,
+   tabs, chips and every panel control and field; **48px** for the website's
+   form fields and its form and main buttons. A toolbar wraps whole groups of
+   controls, never into a column of mismatched buttons.
+5. **Contrast** is at least 4.5:1 for text (3:1 for large), in light *and*
+   dark mode. Gold text on a light background is #8c6d1f, not #d4af37.
+6. **Language**: every visible word has Dutch; text set by script goes through
+   `tr()`; Dutch uses sentence case and "u".
+7. **Before calling it done**: look at it in the browser on a phone (375px) and
+   a laptop (1280px+), light and dark, booking open and closed.
+
 ## House style
 
 **Comments say why, not what.** `// increment i` is noise; `// The appointment

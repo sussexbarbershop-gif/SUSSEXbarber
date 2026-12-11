@@ -76,3 +76,40 @@
     #navLinks, #navActions .cms-contact-phone-link { display:none; }
     #mobileMenuBtn { display:block; min-width:44px; min-height:44px; }
 }
+
+/* Header controls: one height, one radius, one type size at every width.
+   Side by side they were 36, 38 and 44px tall (Bel ons, Mijn afspraken, NL)
+   and 12px beside 14px on phones; the owner saw it from a screenshot. 44px is
+   the touch-target floor. No display here: Tailwind's hidden/sm:flex and the
+   booking switch's inline display must keep deciding what is shown. */
+#navActions > a, #navActions > button {
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 42px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Two control heights on the public site, nothing between them:
+     44px  the header and compact controls (above), and the time chips;
+     48px  every form field and every form or main action button.
+   Corners 8px. Measured before this: 48, 50, 54 and 58px tall side by side,
+   8 and 10px round. The fields had grown to 58px when the half-step p-3.5
+   was snapped up to p-4 - the grid pass needed a height rule with it. */
+#barberPickerBtn, #servicePickerBtn, #datePickerBtn, #timePickerBtn,
+#goToStep2Btn, #backToStep1Btn, #goToStep3Btn, #backToStep2Btn, #submitBtn,
+#booking input[type="text"], #booking input[type="tel"], #booking input[type="email"],
+#booking select.phone-country, #myBookingsLookupForm button[type="submit"],
+#bookingClosed a.cms-contact-phone-link, #hero [data-cta] {
+    height: 48px;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: 8px;
+}
+#hero [data-cta] { line-height: 46px; }
